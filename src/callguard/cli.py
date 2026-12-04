@@ -20,5 +20,14 @@ def demo() -> None:
     typer.echo("demo: not implemented yet")
 
 
+@app.command()
+def schema(out: str = typer.Option("schema/callrecord.schema.json", "--out", help="Output path.")) -> None:
+    """Write the CallRecord JSON schema."""
+    from callguard.schema_gen import write_schema
+
+    write_schema(out)
+    typer.echo(f"wrote {out}")
+
+
 if __name__ == "__main__":
     app()

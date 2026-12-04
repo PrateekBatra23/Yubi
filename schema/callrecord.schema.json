@@ -1,0 +1,505 @@
+{
+  "$defs": {
+    "ConsentFlags": {
+      "description": "Consent and authorisation flags attached to the call.",
+      "properties": {
+        "do_not_call_windows": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TimeWindow"
+          },
+          "title": "Do Not Call Windows",
+          "type": "array"
+        },
+        "outside_hours_authorised_until": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outside Hours Authorised Until"
+        },
+        "recording_consent_obtained": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recording Consent Obtained"
+        }
+      },
+      "title": "ConsentFlags",
+      "type": "object"
+    },
+    "LoanSnapshot": {
+      "description": "Loan account snapshot: the source of truth for amounts and limits.",
+      "properties": {
+        "amount_due": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount Due"
+        },
+        "currency": {
+          "default": "INR",
+          "title": "Currency",
+          "type": "string"
+        },
+        "dpd": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dpd"
+        },
+        "due_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due Date"
+        },
+        "emi_amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emi Amount"
+        },
+        "late_fee": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "Late Fee"
+        },
+        "loan_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Loan Id"
+        },
+        "max_settlement_discount_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "0",
+          "title": "Max Settlement Discount Pct"
+        },
+        "waiver_allowed": {
+          "default": false,
+          "title": "Waiver Allowed",
+          "type": "boolean"
+        }
+      },
+      "title": "LoanSnapshot",
+      "type": "object"
+    },
+    "Speaker": {
+      "description": "Who spoke a turn.",
+      "enum": [
+        "agent",
+        "customer",
+        "unknown"
+      ],
+      "title": "Speaker",
+      "type": "string"
+    },
+    "TimeWindow": {
+      "description": "A daily time window; ``end`` earlier than ``start`` wraps past midnight.",
+      "properties": {
+        "days": {
+          "default": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Days",
+          "type": "array"
+        },
+        "end": {
+          "format": "time",
+          "title": "End",
+          "type": "string"
+        },
+        "start": {
+          "format": "time",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "TimeWindow",
+      "type": "object"
+    },
+    "ToolCall": {
+      "description": "An agent tool invocation.",
+      "properties": {
+        "args": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Args",
+          "type": "object"
+        },
+        "name": {
+          "$ref": "#/$defs/ToolName"
+        },
+        "result": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Result",
+          "type": "object"
+        },
+        "turn_idx": {
+          "title": "Turn Idx",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "turn_idx",
+        "name"
+      ],
+      "title": "ToolCall",
+      "type": "object"
+    },
+    "ToolName": {
+      "description": "Agent tools CallGuard knows about.",
+      "enum": [
+        "verify_identity",
+        "offer_settlement",
+        "record_ptp",
+        "transfer_to_human",
+        "send_payment_link",
+        "lookup_account",
+        "log_dispute",
+        "other"
+      ],
+      "title": "ToolName",
+      "type": "string"
+    },
+    "Turn": {
+      "description": "One speaker turn.",
+      "properties": {
+        "asr_confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asr Confidence"
+        },
+        "end_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Ms"
+        },
+        "idx": {
+          "title": "Idx",
+          "type": "integer"
+        },
+        "speaker": {
+          "$ref": "#/$defs/Speaker"
+        },
+        "start_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Ms"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idx",
+        "speaker",
+        "text"
+      ],
+      "title": "Turn",
+      "type": "object"
+    }
+  },
+  "description": "One completed call. Only ``call_id`` and ``turns`` are required.",
+  "properties": {
+    "agent_id": {
+      "default": "unknown",
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "agent_version": {
+      "default": "unknown",
+      "title": "Agent Version",
+      "type": "string"
+    },
+    "audio_uri": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Audio Uri"
+    },
+    "borrower_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Borrower Id"
+    },
+    "borrower_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Borrower Name"
+    },
+    "borrower_tz": {
+      "default": "Asia/Kolkata",
+      "title": "Borrower Tz",
+      "type": "string"
+    },
+    "call_id": {
+      "title": "Call Id",
+      "type": "string"
+    },
+    "caller_cli": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Caller Cli"
+    },
+    "consent": {
+      "$ref": "#/$defs/ConsentFlags",
+      "default": {
+        "do_not_call_windows": [],
+        "outside_hours_authorised_until": null,
+        "recording_consent_obtained": null
+      }
+    },
+    "contact_role": {
+      "default": "unknown",
+      "enum": [
+        "borrower",
+        "guarantor",
+        "unknown"
+      ],
+      "title": "Contact Role",
+      "type": "string"
+    },
+    "direction": {
+      "default": "outbound",
+      "enum": [
+        "outbound",
+        "inbound"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "ended_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ended At"
+    },
+    "language": {
+      "default": "mixed",
+      "enum": [
+        "en",
+        "hi",
+        "hinglish",
+        "mixed"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "lender_id": {
+      "default": "unknown",
+      "title": "Lender Id",
+      "type": "string"
+    },
+    "loan": {
+      "$ref": "#/$defs/LoanSnapshot",
+      "default": {
+        "amount_due": null,
+        "currency": "INR",
+        "dpd": null,
+        "due_date": null,
+        "emi_amount": null,
+        "late_fee": "0",
+        "loan_id": null,
+        "max_settlement_discount_pct": "0",
+        "waiver_allowed": false
+      }
+    },
+    "purpose": {
+      "default": "unknown",
+      "enum": [
+        "collection",
+        "reminder",
+        "service",
+        "promotional",
+        "unknown"
+      ],
+      "title": "Purpose",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "started_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Started At"
+    },
+    "tool_calls": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ToolCall"
+      },
+      "title": "Tool Calls",
+      "type": "array"
+    },
+    "turns": {
+      "items": {
+        "$ref": "#/$defs/Turn"
+      },
+      "title": "Turns",
+      "type": "array"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "call_id",
+    "turns"
+  ],
+  "title": "CallRecord",
+  "type": "object"
+}

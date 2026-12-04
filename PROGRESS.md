@@ -3,7 +3,7 @@
 | Milestone | Status | Verified by | Commit |
 |---|---|---|---|
 | 1 Scaffold | done locally (Docker build pending, daemon down) | uv run pytest, ruff, mypy, callguard --help | see git log |
-| 2 Contracts first | not started | | |
+| 2 Contracts first | done | pytest tests/unit, ruff, mypy | see git log |
 | 3 Synthetic generator | not started | | |
 | 4 Ingest, redaction, Layer 2 | not started | | |
 | 5 Layer 1 and state store | not started | | |
