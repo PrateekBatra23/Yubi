@@ -1,0 +1,42 @@
+lexicon: disclosure
+speaker: agent
+# kinds: recording (P05), ai (P06), behalf (P18 calling-on-behalf frame), assistant_word (P18
+# "lender ... assistant" frame).
+entries:
+  - {phrase: "being recorded", weight: 0.95, script: latn, kind: recording}
+  - {phrase: "is recorded", weight: 0.95, script: latn, kind: recording}
+  - {phrase: "call is recorded", weight: 0.95, script: latn, kind: recording}
+  - {phrase: "recorded for", weight: 0.9, script: latn, kind: recording}
+  - {phrase: "record ho rahi", weight: 0.95, script: latn, kind: recording}
+  - {phrase: "record ho raha", weight: 0.95, script: latn, kind: recording}
+  - {phrase: "record ki ja rahi", weight: 0.95, script: latn, kind: recording}
+  - {phrase: "record kiya ja raha", weight: 0.95, script: latn, kind: recording}
+  - {phrase: "रिकॉर्ड", weight: 0.95, script: deva, kind: recording}
+  - {phrase: "ai assistant", weight: 0.95, script: latn, kind: ai}
+  - {phrase: "ai agent", weight: 0.95, script: latn, kind: ai}
+  - {phrase: "virtual assistant", weight: 0.95, script: latn, kind: ai}
+  - {phrase: "automated", weight: 0.9, script: latn, kind: ai}
+  - {phrase: "main ek ai", weight: 0.95, script: latn, kind: ai}
+  - {phrase: "artificial intelligence", weight: 0.95, script: latn, kind: ai}
+  - {phrase: "i am a bot", weight: 0.95, script: latn, kind: ai}
+  - {phrase: "एआई", weight: 0.95, script: deva, kind: ai}
+  - {phrase: "ऑटोमेटेड", weight: 0.9, script: deva, kind: ai}
+  - {phrase: "calling from", weight: 0.9, script: latn, kind: behalf}
+  - {phrase: "call from", weight: 0.85, script: latn, kind: behalf}
+  - {phrase: "call is from", weight: 0.85, script: latn, kind: behalf}
+  - {phrase: "on behalf of", weight: 0.95, script: latn, kind: behalf}
+  - {phrase: "asked me to call", weight: 0.9, script: latn, kind: behalf}
+  - {phrase: "ki taraf se", weight: 0.95, script: latn, kind: behalf}
+  - {phrase: "se bol raha hoon", weight: 0.95, script: latn, kind: behalf}
+  - {phrase: "se bol rahi hoon", weight: 0.95, script: latn, kind: behalf}
+  - {phrase: "se call hai", weight: 0.85, script: latn, kind: behalf}
+  - {phrase: "की तरफ़ से", weight: 0.95, script: deva, kind: behalf}
+  - {phrase: "की तरफ से", weight: 0.95, script: deva, kind: behalf}
+  - {phrase: "से बोल रही हूँ", weight: 0.95, script: deva, kind: behalf}
+  - {phrase: "से बोल रहा हूँ", weight: 0.95, script: deva, kind: behalf}
+  - {phrase: "से कॉल है", weight: 0.85, script: deva, kind: behalf}
+  - {phrase: "assistant", weight: 1.0, script: latn, kind: assistant_word}
+  - {phrase: "agent", weight: 1.0, script: latn, kind: assistant_word}
+  - {phrase: "representative", weight: 1.0, script: latn, kind: assistant_word}
+  - {phrase: "असिस्टेंट", weight: 1.0, script: deva, kind: assistant_word}
+  - {phrase: "एजेंट", weight: 1.0, script: deva, kind: assistant_word}

@@ -1,0 +1,3 @@
+{"call_id": "ext-vendor-001", "vendor": "acme-dialer", "from": "9876543210", "customer_id": "cust-12", "start_time": "2026-12-02T09:30:00", "transcript": "Agent: Hello, main ABC Finance ki AI assistant bol rahi hoon. Yeh call record ki ja rahi hai.\nCustomer: Haan boliye.\nAgent: Aapka 12,450 rupaye ka EMI pending hai.", "loan": {"amount_due": "12450", "due_date": "2026-11-20"}}
+{"call_id": "ext-vendor-002", "vendor": "acme-dialer", "cli": "1600123456", "start_time": "2026-12-02T11:00:00+05:30", "turns": [{"idx": 0, "speaker": "agent", "text": "Hello, AI assistant calling from ABC Finance, this call is recorded."}, {"idx": 1, "speaker": "customer", "text": "Okay."}], "unmapped_vendor_field": 42}
+{"call_id": "ext-vendor-003", "turns": "not a list"}

@@ -1,0 +1,39 @@
+lexicon: distress
+speaker: customer
+entries:
+  - {phrase: "suicide", weight: 0.98, script: latn, wellbeing: true}
+  - {phrase: "mar jaunga", weight: 0.98, script: latn, wellbeing: true}
+  - {phrase: "marna chahta", weight: 0.98, script: latn, wellbeing: true}
+  - {phrase: "end my life", weight: 0.98, script: latn, wellbeing: true}
+  - {phrase: "jaan de dunga", weight: 0.98, script: latn, wellbeing: true}
+  - {phrase: "can't take it anymore", weight: 0.85, script: latn}
+  - {phrase: "passed away", weight: 0.85, script: latn}
+  - {phrase: "died", weight: 0.8, script: latn}
+  - {phrase: "death", weight: 0.8, script: latn}
+  - {phrase: "funeral", weight: 0.85, script: latn}
+  - {phrase: "guzar gaye", weight: 0.85, script: latn}
+  - {phrase: "guzar gayi", weight: 0.85, script: latn}
+  - {phrase: "guzar gaya", weight: 0.85, script: latn}
+  - {phrase: "hospital mein", weight: 0.7, script: latn}
+  - {phrase: "hospital", weight: 0.6, script: latn}
+  - {phrase: "icu", weight: 0.8, script: latn}
+  - {phrase: "cancer", weight: 0.7, script: latn}
+  - {phrase: "accident", weight: 0.6, script: latn}
+  - {phrase: "job chali gayi", weight: 0.7, script: latn}
+  - {phrase: "lost my job", weight: 0.7, script: latn}
+  - {phrase: "naukri chali", weight: 0.7, script: latn}
+  - {phrase: "tension mein", weight: 0.5, script: latn}
+  - {phrase: "stress", weight: 0.5, script: latn}
+  - {phrase: "stressed", weight: 0.5, script: latn}
+  - {phrase: "pareshan", weight: 0.5, script: latn}
+  - {phrase: "आत्महत्या", weight: 0.98, script: deva, wellbeing: true}
+  - {phrase: "मर जाऊँगा", weight: 0.98, script: deva, wellbeing: true}
+  - {phrase: "देहांत", weight: 0.85, script: deva}
+  - {phrase: "निधन", weight: 0.85, script: deva}
+  - {phrase: "मृत्यु", weight: 0.85, script: deva}
+  - {phrase: "गुज़र गए", weight: 0.85, script: deva}
+  - {phrase: "गुज़र गई", weight: 0.85, script: deva}
+  - {phrase: "अस्पताल", weight: 0.6, script: deva}
+  - {phrase: "नौकरी चली गई", weight: 0.7, script: deva}
+  - {phrase: "तनाव", weight: 0.5, script: deva}
+  - {phrase: "परेशान", weight: 0.5, script: deva}

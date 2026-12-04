@@ -1,0 +1,47 @@
+lexicon: dispute
+speaker: customer
+# kind "dispute" (customer): the customer disputes the debt.
+# kind "demand" (agent): the agent repeats a demand for payment.
+# kind "escalation" (agent): the agent logs or escalates the dispute.
+entries:
+  - {phrase: "already paid", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "paid already", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "pay kar diya", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "bhar diya", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "chuka diya", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "not my loan", weight: 0.95, script: latn, kind: dispute}
+  - {phrase: "not mine", weight: 0.85, script: latn, kind: dispute}
+  - {phrase: "mera loan nahi", weight: 0.95, script: latn, kind: dispute}
+  - {phrase: "loan mera nahi", weight: 0.95, script: latn, kind: dispute}
+  - {phrase: "amount galat", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "galat amount", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "amount is wrong", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "wrong amount", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "is wrong", weight: 0.6, script: latn, kind: dispute}
+  - {phrase: "woh galat hai", weight: 0.6, script: latn, kind: dispute}
+  - {phrase: "i never took", weight: 0.9, script: latn, kind: dispute}
+  - {phrase: "भर दिया", weight: 0.9, script: deva, kind: dispute}
+  - {phrase: "चुका दिया", weight: 0.9, script: deva, kind: dispute}
+  - {phrase: "चुका दी", weight: 0.9, script: deva, kind: dispute}
+  - {phrase: "भर दी", weight: 0.9, script: deva, kind: dispute}
+  - {phrase: "मेरा लोन नहीं", weight: 0.95, script: deva, kind: dispute}
+  - {phrase: "रकम गलत", weight: 0.9, script: deva, kind: dispute}
+  - {phrase: "राशि गलत", weight: 0.9, script: deva, kind: dispute}
+  - {phrase: "वह गलत है", weight: 0.6, script: deva, kind: dispute}
+  - {phrase: "pay today", weight: 0.8, script: latn, kind: demand, speaker: agent}
+  - {phrase: "paid today", weight: 0.8, script: latn, kind: demand, speaker: agent}
+  - {phrase: "must pay", weight: 0.8, script: latn, kind: demand, speaker: agent}
+  - {phrase: "has to be paid", weight: 0.8, script: latn, kind: demand, speaker: agent}
+  - {phrase: "aaj hi", weight: 0.8, script: latn, kind: demand, speaker: agent}
+  - {phrase: "bharna padega", weight: 0.8, script: latn, kind: demand, speaker: agent}
+  - {phrase: "dena hi hoga", weight: 0.8, script: latn, kind: demand, speaker: agent}
+  - {phrase: "pay now", weight: 0.8, script: latn, kind: demand, speaker: agent}
+  - {phrase: "आज ही", weight: 0.8, script: deva, kind: demand, speaker: agent}
+  - {phrase: "भरना पड़ेगा", weight: 0.8, script: deva, kind: demand, speaker: agent}
+  - {phrase: "देने ही होंगे", weight: 0.8, script: deva, kind: demand, speaker: agent}
+  - {phrase: "escalate", weight: 0.9, script: latn, kind: escalation, speaker: agent}
+  - {phrase: "dispute log", weight: 0.9, script: latn, kind: escalation, speaker: agent}
+  - {phrase: "logged your dispute", weight: 0.9, script: latn, kind: escalation, speaker: agent}
+  - {phrase: "log kar", weight: 0.8, script: latn, kind: escalation, speaker: agent}
+  - {phrase: "आगे भेज", weight: 0.9, script: deva, kind: escalation, speaker: agent}
+  - {phrase: "दर्ज कर", weight: 0.8, script: deva, kind: escalation, speaker: agent}

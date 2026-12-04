@@ -1,0 +1,16 @@
+# Romanised-Hindi spelling folding: each canonical form lists the variants folded into it.
+fold:
+  nahi: [nahin, nai, nahee, nhi]
+  paise: [paisa, pese, paisey]
+  haan: [han, haa]
+  theek: [thik, theeck, tik]
+  rupaye: [rupaiye, rupye, rupay, rupees, rupee]
+  baaki: [baki, bakki]
+  bakaya: [bakaaya]
+  shikayat: [shikaayat, shikayaat]
+  police: [polis, pulis]
+  bewakoof: [bevakoof, bewakuf, bevkoof]
+  bataiye: [batayiye, bataeye, batayiye]
+  daaliye: [daliye, dalie]
+  hoon: [hun]
+  kijiye: [kijiyega, keejiye]

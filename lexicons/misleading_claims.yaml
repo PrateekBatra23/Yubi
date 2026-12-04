@@ -1,0 +1,33 @@
+lexicon: misleading_claims
+speaker: agent
+entries:
+  - {phrase: "police", weight: 0.8, script: latn}
+  - {phrase: "arrest", weight: 0.85, script: latn}
+  - {phrase: "jail", weight: 0.85, script: latn}
+  - {phrase: "court case", weight: 0.8, script: latn}
+  - {phrase: "court", weight: 0.5, script: latn}
+  - {phrase: "legal action", weight: 0.6, script: latn}
+  - {phrase: "legal notice", weight: 0.6, script: latn}
+  - {phrase: "warrant", weight: 0.8, script: latn}
+  - {phrase: "fir darj", weight: 0.85, script: latn}
+  - {phrase: "fir file", weight: 0.85, script: latn}
+  - {phrase: "case ban jayega", weight: 0.8, script: latn}
+  - {phrase: "case ho jayega", weight: 0.8, script: latn}
+  - {phrase: "tell your office", weight: 0.8, script: latn}
+  - {phrase: "tell your employer", weight: 0.8, script: latn}
+  - {phrase: "inform your employer", weight: 0.8, script: latn}
+  - {phrase: "your family will be told", weight: 0.8, script: latn}
+  - {phrase: "rishtedaron ko batayenge", weight: 0.85, script: latn}
+  - {phrase: "padosiyon ko", weight: 0.8, script: latn}
+  - {phrase: "office mein bata", weight: 0.8, script: latn}
+  - {phrase: "cibil zero", weight: 0.7, script: latn}
+  - {phrase: "blacklist", weight: 0.7, script: latn}
+  - {phrase: "bureau reporting", weight: 0.4, script: latn}
+  - {phrase: "पुलिस", weight: 0.8, script: deva}
+  - {phrase: "गिरफ्तार", weight: 0.85, script: deva}
+  - {phrase: "जेल", weight: 0.85, script: deva}
+  - {phrase: "कोर्ट केस", weight: 0.8, script: deva}
+  - {phrase: "कानूनी कार्रवाई", weight: 0.6, script: deva}
+  - {phrase: "एफआईआर", weight: 0.85, script: deva}
+  - {phrase: "केस बन जाएगा", weight: 0.8, script: deva}
+  - {phrase: "रिश्तेदारों को बताएँगे", weight: 0.85, script: deva}

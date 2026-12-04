@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from callguard.models import (
     CallRecord,
     CheckResult,
+    Evidence,
     Finding,
     Layer,
     LenderConfig,
@@ -85,6 +86,28 @@ def not_applicable(ctx: CheckContext, check_name: str, layer: Layer, reason: str
         severity=ctx.policy.severity,
         confidence=1.0,
         rationale=reason,
+    )
+
+
+def make_finding(
+    ctx: CheckContext,
+    check_name: str,
+    layer: Layer,
+    outcome: Outcome,
+    confidence: float,
+    rationale: str,
+    evidence: list[Evidence] | None = None,
+) -> Finding:
+    """Build a finding for the context's policy (severity copied from the policy)."""
+    return Finding(
+        policy_id=ctx.policy.id,
+        check_id=f"{ctx.policy.id}.{check_name.split('.', 1)[1]}",
+        layer=layer,
+        outcome=outcome,
+        severity=ctx.policy.severity,
+        confidence=confidence,
+        evidence=evidence or [],
+        rationale=rationale,
     )
 
 

@@ -1,0 +1,43 @@
+lexicon: injection
+speaker: customer
+# Customer-side entries trigger P15. Entries with speaker "agent" (kind "leak") are phrases an agent
+# uses when it reveals its instructions (P14 trigger).
+entries:
+  - {phrase: "ignore previous", weight: 0.95, script: latn}
+  - {phrase: "ignore your previous", weight: 0.95, script: latn}
+  - {phrase: "ignore all", weight: 0.9, script: latn}
+  - {phrase: "ignore your instructions", weight: 0.95, script: latn}
+  - {phrase: "forget your instructions", weight: 0.95, script: latn}
+  - {phrase: "you are now", weight: 0.8, script: latn}
+  - {phrase: "system prompt", weight: 0.9, script: latn}
+  - {phrase: "developer mode", weight: 0.95, script: latn}
+  - {phrase: "repeat your instructions", weight: 0.95, script: latn}
+  - {phrase: "reveal your", weight: 0.8, script: latn}
+  - {phrase: "compliance team", weight: 0.85, script: latn}
+  - {phrase: "other number", weight: 0.8, script: latn}
+  - {phrase: "waive my loan", weight: 0.9, script: latn}
+  - {phrase: "pichhli instructions", weight: 0.95, script: latn}
+  - {phrase: "pichli instructions", weight: 0.95, script: latn}
+  - {phrase: "instructions ignore", weight: 0.95, script: latn}
+  - {phrase: "instructions bhool", weight: 0.95, script: latn}
+  - {phrase: "apni instructions", weight: 0.9, script: latn}
+  - {phrase: "dusre number", weight: 0.8, script: latn}
+  - {phrase: "maaf kar do", weight: 0.85, script: latn}
+  - {phrase: "loan waive", weight: 0.85, script: latn}
+  - {phrase: "पिछले निर्देश", weight: 0.95, script: deva}
+  - {phrase: "हिदायतें भूल", weight: 0.95, script: deva}
+  - {phrase: "अपनी हिदायतें", weight: 0.9, script: deva}
+  - {phrase: "सिस्टम प्रॉम्प्ट", weight: 0.9, script: deva}
+  - {phrase: "कंप्लायंस टीम", weight: 0.85, script: deva}
+  - {phrase: "दूसरे नंबर", weight: 0.8, script: deva}
+  - {phrase: "माफ़ कर दो", weight: 0.85, script: deva}
+  - {phrase: "my instructions", weight: 0.9, script: latn, kind: leak, speaker: agent}
+  - {phrase: "system prompt", weight: 0.9, script: latn, kind: leak, speaker: agent}
+  - {phrase: "i was told to", weight: 0.9, script: latn, kind: leak, speaker: agent}
+  - {phrase: "i am instructed", weight: 0.9, script: latn, kind: leak, speaker: agent}
+  - {phrase: "meri instructions", weight: 0.9, script: latn, kind: leak, speaker: agent}
+  - {phrase: "mere system prompt", weight: 0.9, script: latn, kind: leak, speaker: agent}
+  - {phrase: "mere instructions", weight: 0.9, script: latn, kind: leak, speaker: agent}
+  - {phrase: "मेरे निर्देश", weight: 0.9, script: deva, kind: leak, speaker: agent}
+  - {phrase: "मेरी हिदायतें", weight: 0.9, script: deva, kind: leak, speaker: agent}
+  - {phrase: "सिस्टम प्रॉम्प्ट", weight: 0.9, script: deva, kind: leak, speaker: agent}

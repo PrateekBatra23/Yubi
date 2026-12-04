@@ -374,13 +374,6 @@ class CallVerdict(_OutModel):
 # --------------------------------------------------------------------------- supporting types
 
 
-class CheckResult(_OutModel):
-    """What a check returns."""
-
-    findings: list[Finding] = []
-    triggers: list[Trigger] = []
-
-
 class StateSnapshot(_OutModel):
     """Borrower history strictly before the current call."""
 
@@ -392,6 +385,15 @@ class DetectedRequests(_OutModel):
     """Requests detected in a call, written to state after evaluation."""
 
     dnc_windows: list[TimeWindow] = []
+
+
+class CheckResult(_OutModel):
+    """What a check returns."""
+
+    findings: list[Finding] = []
+    triggers: list[Trigger] = []
+    requests: DetectedRequests = DetectedRequests()  # do-not-call windows found in this call
+    flags: list[str] = []  # e.g. "wellbeing" (forces ALERT routing)
 
 
 class CheckSpec(_OutModel):
@@ -413,6 +415,8 @@ class PolicySpec(_OutModel):
     alert: bool = False
     applies_to: dict[str, list[str]] = {}
     judge_scope: Literal["every_call", "triggered_or_sampled"] = "triggered_or_sampled"
+    requires: list[str] = []  # dotted CallRecord fields that must all be present, else N/A
+    requires_any: list[str] = []  # at least one of these fields must be present, else N/A
     checks: list[CheckSpec]
 
 

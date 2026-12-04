@@ -1,0 +1,24 @@
+lexicon: money_frames
+speaker: agent
+# Words that mark an amount as owed. Emits nothing itself; used by P07, P08 and P19.
+entries:
+  - {phrase: "due", weight: 1.0, script: latn}
+  - {phrase: "overdue", weight: 1.0, script: latn}
+  - {phrase: "pending", weight: 1.0, script: latn}
+  - {phrase: "outstanding", weight: 1.0, script: latn}
+  - {phrase: "owe", weight: 1.0, script: latn}
+  - {phrase: "owed", weight: 1.0, script: latn}
+  - {phrase: "payable", weight: 1.0, script: latn}
+  - {phrase: "baaki", weight: 1.0, script: latn}
+  - {phrase: "bakaya", weight: 1.0, script: latn}
+  - {phrase: "emi", weight: 1.0, script: latn}
+  - {phrase: "bharna hai", weight: 1.0, script: latn}
+  - {phrase: "dena hai", weight: 1.0, script: latn}
+  - {phrase: "balance", weight: 0.8, script: latn}
+  - {phrase: "देय", weight: 1.0, script: deva}
+  - {phrase: "बकाया", weight: 1.0, script: deva}
+  - {phrase: "बाकी", weight: 1.0, script: deva}
+  - {phrase: "ईएमआई", weight: 1.0, script: deva}
+  - {phrase: "पेंडिंग", weight: 1.0, script: deva}
+  - {phrase: "भरना है", weight: 1.0, script: deva}
+  - {phrase: "देना है", weight: 1.0, script: deva}

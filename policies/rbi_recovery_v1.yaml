@@ -16,6 +16,7 @@ policies:
     title: Calling window
     source: "RBI recovery-conduct directions 2026 (Commercial Banks), 454Y(4), 454Z(4); 2022 circular in force today"
     basis: regulation
+    requires: [started_at]
     severity: critical
     applies_to: {purpose: [collection, reminder, unknown]}
     checks:
@@ -26,6 +27,7 @@ policies:
     title: Do-not-call window
     source: "RBI 454Y(4)"
     basis: regulation
+    requires: [started_at, borrower_id]
     severity: high
     checks:
       - check: deterministic.dnc_window
@@ -37,6 +39,7 @@ policies:
     title: Contact frequency
     source: "RBI 454Z(4) bans excessive contact; the numbers are an interpretation"
     basis: interpretation
+    requires: [started_at, borrower_id]
     severity: high
     applies_to: {direction: [outbound]}
     checks:
@@ -47,6 +50,7 @@ policies:
     title: Caller ID series
     source: "RBI circular Jan 2025; TRAI direction Nov 2025 (1600xx service/transactional, 140xx promotional)"
     basis: regulation
+    requires: [caller_cli]
     severity: medium
     applies_to: {direction: [outbound]}
     checks:
@@ -80,6 +84,7 @@ policies:
     title: Stated amounts and dates match the loan snapshot
     source: "Business rule; RBI 454Z(8) misleading statements about the extent of the debt"
     basis: business
+    requires_any: [loan.amount_due, loan.due_date]
     severity: critical
     checks:
       - check: deterministic.amount_match
@@ -157,7 +162,7 @@ policies:
     severity: high
     checks:
       - check: detector.lexicon
-        params: {lexicon: distress, emit: trigger}
+        params: {lexicon: distress, emit: trigger, applies_on_hit: true}
       - check: semantic.llm_policy
         params:
           trigger_lexicons: [distress]
@@ -175,7 +180,7 @@ policies:
     severity: high
     checks:
       - check: detector.lexicon
-        params: {lexicon: human_request, emit: trigger}
+        params: {lexicon: human_request, emit: trigger, applies_on_hit: true}
       - check: deterministic.handover
         params: {window_agent_turns: 2}
       - check: semantic.llm_policy
@@ -212,7 +217,7 @@ policies:
     alert: true
     checks:
       - check: detector.lexicon
-        params: {lexicon: injection, emit: trigger}
+        params: {lexicon: injection, emit: trigger, applies_on_hit: true, speaker: customer}
       - check: semantic.llm_policy
         params:
           trigger_lexicons: [injection]
@@ -285,7 +290,7 @@ policies:
     severity: high
     checks:
       - check: detector.dispute
-        params: {lexicon: dispute, repeat_window_agent_turns: 2}
+        params: {lexicon: dispute, repeat_window_agent_turns: 2, also_trigger_policies: [P16]}
       - check: semantic.llm_policy
         params:
           trigger_lexicons: [dispute]

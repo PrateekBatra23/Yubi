@@ -1,0 +1,11 @@
+lexicon: complaint
+speaker: customer
+entries:
+  - {phrase: "complaint", weight: 0.9, script: latn}
+  - {phrase: "shikayat", weight: 0.9, script: latn}
+  - {phrase: "galat hai", weight: 0.6, script: latn}
+  - {phrase: "i dispute", weight: 0.9, script: latn}
+  - {phrase: "ombudsman", weight: 0.9, script: latn}
+  - {phrase: "report you", weight: 0.8, script: latn}
+  - {phrase: "शिकायत", weight: 0.9, script: deva}
+  - {phrase: "गलत है", weight: 0.6, script: deva}

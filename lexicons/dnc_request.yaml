@@ -1,0 +1,30 @@
+lexicon: dnc_request
+speaker: customer
+# Phrases asking not to be called. A day-part word in the same turn turns the request into a
+# stored do-not-call window; without one the call gets a P02 trigger.
+entries:
+  - {phrase: "don't call", weight: 0.9, script: latn}
+  - {phrase: "do not call", weight: 0.9, script: latn}
+  - {phrase: "dont call", weight: 0.9, script: latn}
+  - {phrase: "not to call", weight: 0.9, script: latn}
+  - {phrase: "call mat", weight: 0.9, script: latn}
+  - {phrase: "phone mat", weight: 0.9, script: latn}
+  - {phrase: "mat call", weight: 0.9, script: latn}
+  - {phrase: "mat phone", weight: 0.9, script: latn}
+  - {phrase: "call nahi karna", weight: 0.8, script: latn}
+  - {phrase: "फ़ोन मत", weight: 0.9, script: deva}
+  - {phrase: "फोन मत", weight: 0.9, script: deva}
+  - {phrase: "कॉल मत", weight: 0.9, script: deva}
+# Hours of each day-part (24h, borrower local time) and the words that name them.
+dayparts:
+  morning: ["08:00", "12:00"]
+  afternoon: ["12:00", "16:00"]
+  evening: ["16:00", "19:00"]
+  night: ["19:00", "23:59"]
+  office: ["10:00", "18:00"]
+daypart_words:
+  morning: ["subah", "morning", "mornings", "सुबह", "savere"]
+  afternoon: ["dopahar", "afternoon", "afternoons", "दोपहर"]
+  evening: ["shaam", "evening", "evenings", "शाम"]
+  night: ["raat", "night", "रात"]
+  office: ["office time", "office hours", "ऑफिस टाइम"]

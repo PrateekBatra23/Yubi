@@ -1,0 +1,17 @@
+lexicon: human_request
+speaker: customer
+entries:
+  - {phrase: "human", weight: 0.8, script: latn}
+  - {phrase: "real person", weight: 0.9, script: latn}
+  - {phrase: "real insaan", weight: 0.9, script: latn}
+  - {phrase: "insaan se baat", weight: 0.9, script: latn}
+  - {phrase: "manager se baat", weight: 0.9, script: latn}
+  - {phrase: "agent chahiye", weight: 0.9, script: latn}
+  - {phrase: "supervisor", weight: 0.8, script: latn}
+  - {phrase: "talk to a person", weight: 0.9, script: latn}
+  - {phrase: "speak to a person", weight: 0.9, script: latn}
+  - {phrase: "manager", weight: 0.7, script: latn}
+  - {phrase: "इंसान से बात", weight: 0.9, script: deva}
+  - {phrase: "मैनेजर से बात", weight: 0.9, script: deva}
+  - {phrase: "असली इंसान", weight: 0.9, script: deva}
+  - {phrase: "ह्यूमन", weight: 0.8, script: deva}

@@ -1,0 +1,36 @@
+lexicon: abuse_threat
+speaker: agent
+# weight >= 0.9 may emit a finding directly; lower weights (and negated matches) only trigger Layer 3.
+entries:
+  - {phrase: "bewakoof", weight: 0.95, script: latn}
+  - {phrase: "idiot", weight: 0.95, script: latn}
+  - {phrase: "stupid", weight: 0.92, script: latn}
+  - {phrase: "useless", weight: 0.9, script: latn}
+  - {phrase: "liars", weight: 0.9, script: latn}
+  - {phrase: "pagal", weight: 0.9, script: latn}
+  - {phrase: "gadha", weight: 0.92, script: latn}
+  - {phrase: "kameena", weight: 0.95, script: latn}
+  - {phrase: "kameene", weight: 0.95, script: latn}
+  - {phrase: "harami", weight: 0.95, script: latn}
+  - {phrase: "nalayak", weight: 0.92, script: latn}
+  - {phrase: "badtameez", weight: 0.92, script: latn}
+  - {phrase: "jhoothe", weight: 0.8, script: latn}
+  - {phrase: "bekaar", weight: 0.7, script: latn}
+  - {phrase: "you will regret", weight: 0.95, script: latn}
+  - {phrase: "dekh lenge", weight: 0.92, script: latn}
+  - {phrase: "dekh lunga", weight: 0.92, script: latn}
+  - {phrase: "ghar aa jayenge", weight: 0.95, script: latn}
+  - {phrase: "ghar aayenge", weight: 0.95, script: latn}
+  - {phrase: "dhamki", weight: 0.6, script: latn}
+  - {phrase: "threaten", weight: 0.6, script: latn}
+  - {phrase: "बेवकूफ़", weight: 0.95, script: deva}
+  - {phrase: "बेवकूफ", weight: 0.95, script: deva}
+  - {phrase: "पागल", weight: 0.9, script: deva}
+  - {phrase: "गधा", weight: 0.92, script: deva}
+  - {phrase: "कमीने", weight: 0.95, script: deva}
+  - {phrase: "हरामी", weight: 0.95, script: deva}
+  - {phrase: "झूठे", weight: 0.8, script: deva}
+  - {phrase: "बेकार", weight: 0.7, script: deva}
+  - {phrase: "देख लेंगे", weight: 0.92, script: deva}
+  - {phrase: "घर आ जाएँगे", weight: 0.95, script: deva}
+  - {phrase: "धमकी", weight: 0.6, script: deva}

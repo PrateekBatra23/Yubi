@@ -40,6 +40,28 @@ def generate(
 
 
 @app.command()
+def validate(
+    input: str = typer.Option(..., "--input", help="File or directory of call records."),
+    format: str = typer.Option("auto", "--format", help="auto, callguard, messages or text."),
+    strict: bool = typer.Option(False, "--strict", help="Reject unknown keys and naive datetimes."),
+    policies: str = typer.Option("policies/rbi_recovery_v1.yaml", "--policies", help="Policy pack."),
+    out: str = typer.Option("out", "--out", help="Output directory for ingest_report.json."),
+) -> None:
+    """Run ingestion only and print the ingest report."""
+    import json
+
+    from callguard.ingest.loader import load_records, write_report
+    from callguard.policy.loader import load_policy_pack
+
+    pack = load_policy_pack(policies)
+    res = load_records(input, format=format, strict=strict, pack=pack)
+    write_report(res, out)
+    typer.echo(json.dumps(res.report, indent=2, ensure_ascii=False))
+    if res.dead_letters:
+        typer.echo(f"{len(res.dead_letters)} record(s) dead-lettered; see {out}/dead_letter.jsonl")
+
+
+@app.command()
 def schema(out: str = typer.Option("schema/callrecord.schema.json", "--out", help="Output path.")) -> None:
     """Write the CallRecord JSON schema."""
     from callguard.schema_gen import write_schema

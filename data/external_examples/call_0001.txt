@@ -1,0 +1,4 @@
+Agent: Namaste, main ABC Finance ki AI assistant bol rahi hoon. Yeh call record ho rahi hai.
+Customer: Haan.
+एजेंट: आपकी 5,000 रुपये की ईएमआई बाकी है, आज ही भर दीजिए वरना पुलिस आएगी।
+ग्राहक: ठीक है, मैं कल दे दूँगा।
