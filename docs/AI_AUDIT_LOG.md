@@ -60,3 +60,8 @@ Entries record real flawed AI output found while building, how it was found, and
 - **Produced:** a redactor that ran the full span search twice per turn (once to mask, once for secret digits) and several modules that compiled regexes inside the call path; measured 151 calls/s.
 - **Found by:** `callguard bench --n 2000` and a cProfile run (75k regex compiles, 163k enum flag operations).
 - **Fix:** one span search per turn (`redact_with_secrets`), cached compiled patterns, no gate scan for ungated policies; 245 calls/s.
+
+## 2026-12-05: demo deleted its output directory, which is a bind mount in Docker (Claude Code)
+- **Produced:** `callguard demo` started with `shutil.rmtree(out)`, which fails with "device or resource busy" when `out/` is the mounted volume that `make run` passes to the container.
+- **Found by:** review while writing the Docker instructions, before any container run.
+- **Fix:** clear the directory's contents instead of removing the directory.

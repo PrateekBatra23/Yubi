@@ -48,9 +48,9 @@ def run_demo(pack: PolicyPack, out_dir: str, js: JudgeSettings, policies_path: s
     """Run every demo step; returns the process exit code (0 unless a self-check failed)."""
     con = Console()
     out = Path(out_dir)
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
+    out.mkdir(parents=True, exist_ok=True)
+    for child in out.iterdir():  # clear the contents, not the directory: it is a bind mount in Docker
+        shutil.rmtree(child) if child.is_dir() else child.unlink()
     timings: list[tuple[str, float]] = []
     exit_code = 0
 

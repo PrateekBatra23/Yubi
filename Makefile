@@ -1,7 +1,8 @@
 IMAGE := callguard
 UID   := $(shell id -u)
 GID   := $(shell id -g)
-RUN   := docker run --rm --user $(UID):$(GID) -v $(PWD)/out:/app/out
+GIT_SHA := $(shell git rev-parse --short HEAD 2>/dev/null)
+RUN   := docker run --rm --user $(UID):$(GID) -e GIT_SHA=$(GIT_SHA) -v $(PWD)/out:/app/out
 
 run:        ## build + demo in Docker, under 3 minutes
 	mkdir -p out && docker build --target runtime -t $(IMAGE):run . && $(RUN) $(IMAGE):run callguard demo
