@@ -20,10 +20,10 @@ def test_highlight_escapes_html_and_marks_quotes() -> None:
     assert both == "<mark>aaa bbb</mark>"  # the longest quote wins; no nested marks
 
 
-def run_cli(*args: str, cwd: Path = ROOT) -> subprocess.CompletedProcess[str]:
+def run_cli(*args: str, cwd: Path = ROOT, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     """Run the CLI in a subprocess."""
     return subprocess.run([sys.executable, "-m", "callguard", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd,
-                          env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"})
+                          env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8", **(env or {})})
 
 
 def test_report_from_an_audit_is_self_contained_and_shows_evidence(tmp_path: Path) -> None:

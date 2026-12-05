@@ -174,14 +174,18 @@ def bench(
     price_out: float = typer.Option(None, "--price-out", help="Judge output price per 1M tokens (no default)."),
 ) -> None:
     """Throughput, latency, memory and judge-cost benchmark on generated calls (out/bench.json)."""
-    from callguard.bench import full_benchmark, write_bench
+    from callguard.bench import full_benchmark, scale_run, write_bench
     from callguard.judge import build_backend
     from callguard.synth.generator import generate
 
     pack = _load_pack(policies)
-    records, _ = generate(n, seed, "A")
+    component_n = min(n, 20000)  # components hold their records in memory; larger runs are chunked below
+    records, _ = generate(component_n, seed, "A")
     prices = (price_in, price_out) if price_in is not None and price_out is not None else None
-    report = full_benchmark(pack, records, seed, judge=build_backend(_judge_settings(ctx), Path(out) / "judge_cache.db"), prices=prices)
+    judge = build_backend(_judge_settings(ctx), Path(out) / "judge_cache.db")
+    report = full_benchmark(pack, records, seed, judge=judge, prices=prices)
+    if n > component_n:
+        report["scale_run"] = scale_run(pack, n, seed, judge=judge, work_dir=Path(out) / "bench_state")
     write_bench(report, out)
     typer.echo(json.dumps(report, indent=2))
 

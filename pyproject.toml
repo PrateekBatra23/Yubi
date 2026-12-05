@@ -63,3 +63,12 @@ asyncio_default_fixture_loop_scope = "function"
 [[tool.mypy.overrides]]
 module = ["sklearn", "sklearn.*"]
 ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["callguard"]
+omit = ["*/callguard/cli.py", "*/callguard/report/*"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = false
+skip_covered = true

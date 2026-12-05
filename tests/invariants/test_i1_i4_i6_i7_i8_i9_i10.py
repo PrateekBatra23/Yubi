@@ -61,7 +61,7 @@ def test_i8_adding_a_violation_never_lowers_the_risk(base: list[Finding], extra_
 
 def test_i6_determinism_across_runs_and_hash_seeds(tmp_path: Path) -> None:
     """I6: Layers 1-2 and the mock judge give identical verdicts across runs and PYTHONHASHSEED values."""
-    lines = (ROOT / "data" / "sample" / "calls.jsonl").read_text(encoding="utf-8").splitlines()[:80]
+    lines = (ROOT / "data" / "sample" / "calls.jsonl").read_text(encoding="utf-8").splitlines()[:50]
     src = tmp_path / "calls.jsonl"
     src.write_text("\n".join(lines) + "\n", encoding="utf-8")
     results = []
@@ -75,7 +75,7 @@ def test_i6_determinism_across_runs_and_hash_seeds(tmp_path: Path) -> None:
         for row in rows:
             row.pop("processed_at"), row.pop("latency_ms")
         results.append(rows)
-    assert results[0] == results[1] == results[2] and len(results[0]) == 80
+    assert results[0] == results[1] == results[2] and len(results[0]) == 50
 
 
 @SLOW

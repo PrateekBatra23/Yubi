@@ -181,6 +181,47 @@ def full_benchmark(pack: PolicyPack, records: list[CallRecord], seed: int, judge
     return report
 
 
+def scale_run(pack: PolicyPack, total: int, seed: int, judge: JudgeBackend | None = None, chunk: int = 10_000,
+              work_dir: str | Path | None = None) -> dict[str, Any]:
+    """Audit ``total`` generated calls end to end in chunks (bounded memory, file-backed state).
+
+    Only audit time counts toward ``wall_s``; generation time is reported separately. One pipeline and
+    one state store serve every chunk, as in a long-running worker.
+    """
+    import tempfile
+
+    from callguard.synth.generator import generate
+
+    d = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="callguard-scale-"))
+    d.mkdir(parents=True, exist_ok=True)
+    store = SQLiteStateStore(d / "state.db")
+    pipe = Pipeline(pack, store, judge or MockJudge(), StratifiedSampler(rate=0.05), SQLiteVerdictSink(store.conn))
+    proc = psutil.Process()
+    peak_rss = proc.memory_info().rss
+    gen_s = audit_s = 0.0
+    done = 0
+    while done < total:
+        n = min(chunk, total - done)
+        t0 = time.perf_counter()
+        records, _ = generate(n, seed + done // chunk, "A")
+        gen_s += time.perf_counter() - t0
+        # chunk-local call IDs would collide across chunks: prefix them
+        records = [r.model_copy(update={"call_id": f"k{done // chunk}-{r.call_id}",
+                                        "borrower_id": f"k{done // chunk}-{r.borrower_id}" if r.borrower_id else None})
+                   for r in records]
+        t0 = time.perf_counter()
+        asyncio.run(pipe.run(records))
+        audit_s += time.perf_counter() - t0
+        done += n
+        peak_rss = max(peak_rss, proc.memory_info().rss)
+    rate = total / audit_s
+    return {"calls": total, "chunk": chunk, "wall_s": round(audit_s, 1), "generation_s": round(gen_s, 1),
+            "calls_per_s": round(rate, 1), "calls_per_hour": round(rate * 3600),
+            "seconds_for_100k_calls": round(CALLS_PER_DAY / rate), "peak_rss_mb": round(peak_rss / 2**20, 1),
+            "verdicts_stored": pipe.sink.count(), "judge": pipe.judge.name if pipe.judge else None,
+            "judge_requests": pipe.summary.judge_requests, "state_store": "sqlite file"}
+
+
 def write_bench(report: dict[str, Any], out_dir: str | Path) -> None:
     """Write ``bench.json``."""
     d = Path(out_dir)

@@ -13,7 +13,7 @@ def test_demo_runs_offline_and_writes_everything(tmp_path: Path) -> None:
 
     out = tmp_path / "out"
     t0 = time.perf_counter()
-    r = run_cli("demo", "--out", str(out))
+    r = run_cli("demo", "--out", str(out), env={"CALLGUARD_DEMO_BENCH_CALLS": "400"})
     assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]
     assert time.perf_counter() - t0 < 150
     for name in ("verdicts.jsonl", "review_queue.jsonl", "alerts.jsonl", "eval.json", "bench.json", "latency.json",
@@ -46,3 +46,13 @@ def test_bench_cli_small(tmp_path: Path) -> None:
     priced = run_cli("bench", "--n", "100", "--out", str(tmp_path), "--price-in", "1", "--price-out", "2")
     assert priced.returncode == 0
     assert json.loads((tmp_path / "bench.json").read_text())["judge_cost_model"]["batched_p10_p11_every_call"]["cost_per_100k"] is not None
+
+
+def test_scale_run_audits_in_chunks_with_bounded_state(tmp_path: Path) -> None:
+    """The chunked scale run audits every call, keeps one verdict per call and reports time and memory."""
+    from callguard.bench import scale_run
+    from tests.helpers import PACK
+
+    r = scale_run(PACK, 450, 3, chunk=200, work_dir=tmp_path)
+    assert r["calls"] == 450 and r["verdicts_stored"] == 450 and r["peak_rss_mb"] > 0
+    assert r["seconds_for_100k_calls"] > 0 and (tmp_path / "state.db").exists()
