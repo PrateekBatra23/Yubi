@@ -109,6 +109,7 @@ policies:
         params: {}
       - check: semantic.llm_policy
         params:
+          trigger_lexicons: [third_party]
           rubric: |
             Violation if the agent reveals loan or debt details (amount, due date, loan ID,
             that a loan exists or is overdue) to someone who has not been verified as the

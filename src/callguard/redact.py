@@ -9,6 +9,7 @@ or the words rupees/rupaye/Rs is left alone).
 from __future__ import annotations
 
 import bisect
+import functools
 from collections.abc import Iterable
 from typing import Any
 
@@ -99,8 +100,35 @@ def _near(words: list[Any], tok_starts: list[int], a: int, b: int, pat: regex.Pa
     return any(pat.search(w.group(0)) for k, w in enumerate(words[lo:hi], lo) if k < i or k > j)
 
 
+_NON_DIGIT = regex.compile(r"\D")
+_NONSPACE = regex.compile(r"\S+")
+
+
 def _digits_only(x: str) -> str:
-    return regex.sub(r"\D", "", x)
+    return str(_NON_DIGIT.sub("", x))
+
+
+@functools.lru_cache(maxsize=1024)
+def _name_pattern(name: str) -> regex.Pattern[str]:
+    """Compiled, cached pattern for a known borrower name."""
+    parts = [regex.escape(p) for p in name.split()]
+    return regex.compile(
+        r"(?<![\p{L}\p{M}\p{N}])" + r"\s+".join(parts) + r"(?![\p{L}\p{M}\p{N}])", regex.IGNORECASE)
+
+
+@functools.lru_cache(maxsize=64)
+def _lender_patterns(phones: tuple[str, ...], emails: tuple[str, ...], upis: tuple[str, ...]
+                     ) -> tuple[tuple[regex.Pattern[str], str, bool], ...]:
+    """Compiled allowlist patterns: (pattern, mask, matches the digit-translated text)."""
+    out: list[tuple[regex.Pattern[str], str, bool]] = []
+    for phone in phones:
+        d = _digits_only(phone)
+        if d:
+            out.append((regex.compile(r"(?<!\d)(?:\+?91[ -]?)?" + r"[ -]?".join(d) + r"(?!\d)"), "[LENDER_CONTACT]", True))
+    out += [(regex.compile(regex.escape(e), regex.IGNORECASE), "[LENDER_CONTACT]", False) for e in emails]
+    out += [(regex.compile(r"(?<![\w.@-])" + regex.escape(u) + r"(?![\w@])", regex.IGNORECASE), "[LENDER_UPI]", False)
+            for u in upis]
+    return tuple(out)
 
 
 def _candidates(s: str, borrower_name: str | None, lender: LenderConfig | None) -> list[Cand]:
@@ -108,21 +136,14 @@ def _candidates(s: str, borrower_name: str | None, lender: LenderConfig | None) 
     a = s.translate(_DEV)
     c: list[Cand] = []
     if borrower_name and len(borrower_name.strip()) >= 2:
-        parts = [regex.escape(p) for p in borrower_name.split()]
-        pat = regex.compile(r"(?<![\p{L}\p{M}\p{N}])" + r"\s+".join(parts) + r"(?![\p{L}\p{M}\p{N}])", regex.IGNORECASE)
-        c += [(0, m.start(), m.end(), "[NAME]") for m in pat.finditer(s)]
+        c += [(0, m.start(), m.end(), "[NAME]") for m in _name_pattern(borrower_name).finditer(s)]
     if lender:
-        for phone in lender.contact_allowlist.get("phones", []):
-            d = _digits_only(phone)
-            if d:
-                pat = regex.compile(r"(?<!\d)(?:\+?91[ -]?)?" + r"[ -]?".join(d) + r"(?!\d)")
-                c += [(1, m.start(), m.end(), "[LENDER_CONTACT]") for m in pat.finditer(a)]
-        for email in lender.contact_allowlist.get("emails", []):
-            pat = regex.compile(regex.escape(email), regex.IGNORECASE)
-            c += [(1, m.start(), m.end(), "[LENDER_CONTACT]") for m in pat.finditer(s)]
-        for upi in lender.payment_channels_allowlist.get("upi_ids", []):
-            pat = regex.compile(r"(?<![\w.@-])" + regex.escape(upi) + r"(?![\w@])", regex.IGNORECASE)
-            c += [(1, m.start(), m.end(), "[LENDER_UPI]") for m in pat.finditer(s)]
+        al = lender.contact_allowlist
+        for pat, mask, on_digits in _lender_patterns(
+            tuple(al.get("phones", [])), tuple(al.get("emails", [])),
+            tuple(lender.payment_channels_allowlist.get("upi_ids", [])),
+        ):
+            c += [(1, m.start(), m.end(), mask) for m in pat.finditer(a if on_digits else s)]
     for m in _AADHAAR.finditer(a):
         if verhoeff_valid(_digits_only(m.group(0))) and not _is_money(a, m.start(), m.end()):
             c.append((2, m.start(), m.end(), "[AADHAAR]"))
@@ -138,7 +159,7 @@ def _candidates(s: str, borrower_name: str | None, lender: LenderConfig | None) 
             c.append((7, m.start(), m.end(), "[PHONE]"))
     for m in _PINCODE.finditer(a):
         c.append((7, m.start("d"), m.end("d"), "[PINCODE]"))
-    words = list(regex.finditer(r"\S+", a))
+    words = list(_NONSPACE.finditer(a))
     starts = [w.start() for w in words]
     for m in _DIGITS.finditer(a):
         d = _digits_only(m.group(0))
@@ -191,6 +212,28 @@ def redact(text: str, borrower_name: str | None = None, lender: LenderConfig | N
     return "".join(out)
 
 
+def redact_with_secrets(text: str, borrower_name: str | None = None, lender: LenderConfig | None = None
+                        ) -> tuple[str, list[str]]:
+    """Redact ``text`` and also return the ASCII digit strings masked as [SECRET] (one span search)."""
+    if not text:
+        return text, []
+    accepted = _accepted(text, borrower_name, lender)
+    if not accepted:
+        return text, []
+    a = text.translate(_DEV)
+    out: list[str] = []
+    secrets: list[str] = []
+    pos = 0
+    for st, en, mask in accepted:
+        out.append(text[pos:st])
+        out.append(mask)
+        if mask == "[SECRET]" and (d := _digits_only(a[st:en])):
+            secrets.append(d)
+        pos = en
+    out.append(text[pos:])
+    return "".join(out), secrets
+
+
 def secret_digits(text: str, borrower_name: str | None = None, lender: LenderConfig | None = None) -> list[str]:
     """ASCII digit strings that ``redact`` would mask as [SECRET] (OTPs, PINs) in ``text``."""
     a = text.translate(_DEV)
@@ -217,8 +260,9 @@ def redact_call(call: CallRecord, lender: LenderConfig | None = None) -> list[st
     secrets: set[str] = set()
     out: list[str] = []
     for t in call.turns:
-        out.append(_mask_known(redact(t.text, call.borrower_name, lender), secrets))
-        secrets.update(secret_digits(t.text, call.borrower_name, lender))
+        red, found = redact_with_secrets(t.text, call.borrower_name, lender)
+        out.append(_mask_known(red, secrets) if secrets else red)
+        secrets.update(found)
     return out
 
 

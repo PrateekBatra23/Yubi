@@ -17,6 +17,7 @@ from callguard.checks.detectors.numbers import DateMatch, extract_amounts, extra
 from callguard.models import Evidence, Speaker, ToolCall, Turn
 
 QUOTE_MAX = 160
+_NONSPACE = regex.compile(r"\S+")
 MIN_BARE_AMOUNT = 100  # bare numbers below this (days, counts) are not treated as money
 
 
@@ -104,7 +105,7 @@ def owed_items(redacted: str, window_tokens: int, kinds: frozenset[str] = frozen
     frames = [m for m in load_lexicon("money_frames").scan(t) if m.entry.kind in kinds]
     if not frames:
         return []
-    starts = [m.start() for m in regex.finditer(r"\S+", t)]
+    starts = [m.start() for m in _NONSPACE.finditer(t)]
 
     def ti(pos: int) -> int:
         return bisect.bisect_right(starts, pos) - 1

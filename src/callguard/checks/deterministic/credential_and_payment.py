@@ -8,7 +8,7 @@ import regex
 
 from callguard.checks.base import CheckContext, make_finding, register
 from callguard.checks.detectors.lexicon_data import load_lexicon
-from callguard.checks.detectors.normalize import normalize, phrase_pattern
+from callguard.checks.detectors.normalize import normalize, phrase_regex
 from callguard.checks.deterministic.common import agent_turns, turn_quote
 from callguard.models import CheckResult, Evidence, Layer, Outcome, Speaker
 
@@ -34,7 +34,7 @@ class CredentialAndPaymentCheck:
     def run(self, ctx: CheckContext) -> CheckResult:
         """Scan agent sentences for credential requests."""
         lex = load_lexicon(str(ctx.params["lexicon"]))
-        safe = [regex.compile(phrase_pattern(str(p))) for p in ctx.params["safe_frames"]]
+        safe = [phrase_regex(str(p)) for p in ctx.params["safe_frames"]]
         found: list[Evidence] = []
         for t in agent_turns(ctx):
             n = normalize(ctx.redacted_turns[t.idx])

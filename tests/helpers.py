@@ -70,3 +70,41 @@ def judge_request(call: CallRecord, policy_ids: list[str] | None = None):  # typ
 
     ids = policy_ids or semantic_policy_ids(PACK)
     return build_request(call, redact_call(call, PACK.lender), build_queries(PACK, ids), PACK)
+
+
+def run_pipeline(records, tmp_path, judge="mock", stream=False, sampler=None, shuffle_seed=None):  # type: ignore[no-untyped-def]
+    """Audit ``records`` with a fresh store; returns (pipeline, verdicts). ``judge`` is a backend or "mock"/None."""
+    import asyncio
+    import random
+
+    from callguard.judge.mock import MockJudge
+    from callguard.pipeline import Pipeline
+    from callguard.sampling import StratifiedSampler
+    from callguard.sinks import SQLiteVerdictSink
+    from callguard.state.sqlite_store import SQLiteStateStore
+
+    store = SQLiteStateStore(tmp_path / "state.db")
+    backend = MockJudge() if judge == "mock" else judge
+    pipe = Pipeline(PACK, store, backend, sampler or StratifiedSampler(rate=0.0, min_per_stratum=0), SQLiteVerdictSink(store.conn))
+    recs = list(records)
+    if shuffle_seed is not None:
+        random.Random(shuffle_seed).shuffle(recs)
+
+    async def go() -> None:
+        if stream:
+            async def gen():  # type: ignore[no-untyped-def]
+                for r in recs:
+                    yield r
+            await pipe.run_stream(gen())
+        else:
+            await pipe.run(recs)
+
+    asyncio.run(go())
+    return pipe, pipe.sink.all_verdicts()
+
+
+def comparable(v) -> dict:  # type: ignore[no-untyped-def]
+    """A verdict without the fields excluded from determinism comparisons."""
+    d = v.model_dump(mode="json")
+    d.pop("processed_at"), d.pop("latency_ms")
+    return d

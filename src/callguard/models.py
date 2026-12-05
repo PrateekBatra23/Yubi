@@ -464,6 +464,7 @@ class RunSummary(_OutModel):
     verdicts_written: int = 0
     skipped_duplicates: int = 0
     retried: int = 0
+    late_reruns: int = 0
     judge_requests: int = 0
     judge_errors: int = 0
     layer_latency_ms: dict[str, float] = {}

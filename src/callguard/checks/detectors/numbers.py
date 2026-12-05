@@ -28,6 +28,10 @@ _SPOKEN = {"zero": "0", "oh": "0", "shunya": "0", "one": "1", "ek": "1", "two": 
            "aath": "8", "nine": "9", "nau": "9"}
 
 
+_LETTERS = regex.compile(r"[\p{L}\p{M}]+")
+_ASCII_WORDS = regex.compile(r"[A-Za-z]+")
+
+
 @dataclass(frozen=True)
 class AmountMatch:
     """A money amount found in a string."""
@@ -160,7 +164,7 @@ def _word_amounts(t: str, taken: list[tuple[int, int]]) -> list[tuple[int, int, 
     """Amounts written in words, e.g. 'barah hazaar chaar sau pachaas'."""
     w = _words()
     small, scales, currency = w["small"], w["scales"], w["currency"]
-    toks = [(m.group(0), m.start(), m.end()) for m in regex.finditer(r"[\p{L}\p{M}]+", t)]
+    toks = [(m.group(0), m.start(), m.end()) for m in _LETTERS.finditer(t)]
     out: list[tuple[int, int, Decimal]] = []
     i = 0
     while i < len(toks):
@@ -228,15 +232,19 @@ def extract_amounts(text: str, include_bare: bool = False) -> list[AmountMatch]:
     return sorted(found, key=lambda m: m.start)
 
 
+@functools.lru_cache(maxsize=8)
+def _spoken_pattern(min_len: int) -> regex.Pattern[str]:
+    """Compiled pattern for runs of spoken digits."""
+    words = "|".join(sorted(_SPOKEN, key=len, reverse=True))
+    return regex.compile(
+        BOUND_L + r"(?:(?:" + words + r")(?:[\s,.-]+|" + BOUND_R + r")){" + str(min_len) + r",}", regex.IGNORECASE)
+
+
 def spoken_digit_runs(text: str, min_len: int = 4) -> list[tuple[int, int, str]]:
     """Find runs of spoken digits ("nine eight seven ...") and return (start, end, digits)."""
-    words = "|".join(sorted(_SPOKEN, key=len, reverse=True))
-    pat = regex.compile(
-        BOUND_L + r"(?:(?:" + words + r")(?:[\s,.-]+|" + BOUND_R + r")){" + str(min_len) + r",}", regex.IGNORECASE
-    )
     out: list[tuple[int, int, str]] = []
-    for m in pat.finditer(text):
-        toks = regex.findall(r"[A-Za-z]+", m.group(0))
+    for m in _spoken_pattern(min_len).finditer(text):
+        toks = _ASCII_WORDS.findall(m.group(0))
         digits = "".join(_SPOKEN[x.lower()] for x in toks if x.lower() in _SPOKEN)
         end = m.end()
         while end > m.start() and text[end - 1] in " ,.-\t\n":

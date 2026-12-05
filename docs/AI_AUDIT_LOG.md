@@ -55,3 +55,8 @@ Entries record real flawed AI output found while building, how it was found, and
 ## 2026-12-05: two sessions edited the same repo at once (workflow)
 - **What happened:** the scheduled "continue" task started while an interactive session was still running; both rewrote the Layer 1 checks and one committed M5 with failing tests because the commit was not gated on the test result.
 - **Fix:** stopped the scheduled session, reconciled to the committed fix, and commits are now chained with `&&` after a green test run.
+
+## 2026-12-05: Layers 1-2 were below the 200 calls/s target (Claude Code)
+- **Produced:** a redactor that ran the full span search twice per turn (once to mask, once for secret digits) and several modules that compiled regexes inside the call path; measured 151 calls/s.
+- **Found by:** `callguard bench --n 2000` and a cProfile run (75k regex compiles, 163k enum flag operations).
+- **Fix:** one span search per turn (`redact_with_secrets`), cached compiled patterns, no gate scan for ungated policies; 245 calls/s.

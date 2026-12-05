@@ -9,7 +9,14 @@ from typing import Any
 import regex
 import yaml
 
-from callguard.checks.detectors.normalize import BOUND_L, BOUND_R, lexicon_dir, normalize, phrase_pattern
+from callguard.checks.detectors.normalize import (
+    BOUND_L,
+    BOUND_R,
+    lexicon_dir,
+    normalize,
+    phrase_pattern,
+    phrase_regex,
+)
 
 NEGATION_WORDS = frozenset(
     {"nahi", "not", "no", "never", "mat", "na", "don't", "dont", "won't", "cannot", "can't", "नहीं", "मत", "न"}
@@ -120,7 +127,7 @@ def reset_lexicons() -> None:
 
 def contains_phrase(text: str, phrase: str) -> bool:
     """True if ``phrase`` occurs in ``text`` (both normalised, script-aware boundaries)."""
-    return regex.search(phrase_pattern(phrase), normalize(text).text) is not None
+    return phrase_regex(phrase).search(normalize(text).text) is not None
 
 
 __all__ = [

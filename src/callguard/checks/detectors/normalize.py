@@ -48,6 +48,12 @@ def phrase_pattern(phrase: str) -> str:
     return BOUND_L + r"\s+".join(regex.escape(t) for t in toks if t) + BOUND_R
 
 
+@functools.lru_cache(maxsize=4096)
+def phrase_regex(phrase: str) -> regex.Pattern[str]:
+    """Compiled, cached :func:`phrase_pattern`."""
+    return regex.compile(phrase_pattern(phrase))
+
+
 def lexicon_dir() -> Path:
     """Directory holding the lexicon YAML files."""
     return get_settings().lexicon_dir

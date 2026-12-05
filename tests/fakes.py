@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 
-from callguard.judge.base import JudgeBatchRequest, JudgeBatchResponse, JudgeError, JudgeVerdict
+from callguard.judge.base import JudgeBackend, JudgeBatchRequest, JudgeBatchResponse, JudgeError, JudgeVerdict
 from callguard.judge.prompts import build_prompt
 
 
@@ -50,3 +50,29 @@ class RecordingJudge:
             JudgeVerdict(policy_id=q.policy_id, outcome="pass", confidence=0.85, rationale="recording judge default")
             for q in req.queries
         ])
+
+
+@dataclass
+class FlakyJudge:
+    """Wraps a healthy backend (same name and model, so the same idempotency key) and fails its first
+    ``fail_first`` requests with a retryable error; used to test replace-on-retry (invariant I1).
+    """
+
+    inner: JudgeBackend
+    fail_first: int = 10**9
+    calls: int = 0
+
+    @property
+    def name(self) -> str:
+        return self.inner.name
+
+    @property
+    def model(self) -> str:
+        return self.inner.model
+
+    async def judge(self, req: JudgeBatchRequest) -> JudgeBatchResponse:
+        """Fail while the budget lasts, then delegate."""
+        self.calls += 1
+        if self.calls <= self.fail_first:
+            raise JudgeError("backend_error", "temporarily unavailable")
+        return await self.inner.judge(req)

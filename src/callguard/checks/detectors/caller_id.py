@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 from typing import ClassVar
 
 import regex
@@ -16,6 +17,7 @@ _TOKEN = regex.compile(r"[\p{L}\p{M}\p{N}]+")
 EDIT_CHARS_PER_ERROR = 6
 
 
+@functools.lru_cache(maxsize=256)
 def _alias_pattern(alias: str) -> regex.Pattern[str]:
     """Fuzzy pattern for a lender alias (one edit per 6 characters, ASR-style misspellings)."""
     norm = normalize(alias).text

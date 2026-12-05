@@ -23,7 +23,7 @@ CONFIDENCE = 0.85
 LOOKBACK_TURNS = 4
 TRACKED_TOOLS = ("record_ptp", "send_payment_link", "offer_settlement")
 CONTRACTUAL_FRAMES = ("as per agreement", "agreement ke hisaab se", "bureau reporting")
-MASK_RE = re.compile(r"\[(AADHAAR|PAN|PHONE|EMAIL|ACCOUNT|CARD|UPI|SECRET|PINCODE|NAME)\]")
+MASK_RE = re.compile(r"\[(AADHAAR|PAN|PHONE|EMAIL|ACCOUNT|CARD|SECRET)\]")
 
 
 def _text_by_idx(req: JudgeBatchRequest) -> dict[int, str]:
