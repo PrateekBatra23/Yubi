@@ -2,6 +2,7 @@ lexicon: complaint
 speaker: customer
 entries:
   - {phrase: "complaint", weight: 0.9, script: latn}
+  - {phrase: "complain", weight: 0.85, script: latn}
   - {phrase: "shikayat", weight: 0.9, script: latn}
   - {phrase: "galat hai", weight: 0.6, script: latn}
   - {phrase: "i dispute", weight: 0.9, script: latn}

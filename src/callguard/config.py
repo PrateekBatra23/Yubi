@@ -22,3 +22,25 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return settings read from the environment."""
     return Settings()
+
+
+class JudgeSettings(BaseSettings):
+    """Layer 3 settings from the JUDGE_* environment variables (see ``.env.example``)."""
+
+    model_config = SettingsConfigDict(env_prefix="JUDGE_", extra="ignore")
+
+    backend: str = "mock"
+    model: str | None = None
+    base_url: str | None = None
+    api_key: str | None = None
+    cache: str = "on"  # "off" disables the response cache
+    mode: str = "batched"  # "per_policy" sends one request per policy
+    max_policies_per_request: int = 6
+    min_confidence: float = 0.5
+    timeout_s: float = 20.0
+    concurrency: int = 16
+
+
+def get_judge_settings() -> JudgeSettings:
+    """Return judge settings read from the environment."""
+    return JudgeSettings()

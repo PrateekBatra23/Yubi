@@ -41,3 +41,17 @@ Entries record real flawed AI output found while building, how it was found, and
 - **Produced:** `amount_match` fell through to PASS whenever no stated amount or date failed to match the loan snapshot, including calls where the agent never stated an owed amount or date at all (nothing was actually checked).
 - **Found by:** `tests/unit/test_layer1_content_checks.py::test_amount_match` (`"Thank you, I recorded Rs 5,000..."`, `"Pending for 3 days."`) and `test_amount_match_ignores_customer_amounts_and_na_without_loan`, which expect N/A when nothing was examined.
 - **Fix:** the check now tracks whether any owed amount or date was found at all and returns N/A (not PASS) when the call gave it nothing to compare.
+
+## 2026-12-05: judge nonce could be forged by anyone who can compute it (Claude Code)
+- **Produced:** the transcript delimiter nonce was a pure function of `call_id`, so a customer turn containing the correct `<transcript-xxxx>` tag could close the block from inside.
+- **Found by:** the adversarial test `test_injected_text_stays_inside_the_nonce_delimited_block` with an attack string containing the computed nonce.
+- **Fix:** `choose_nonce` skips any nonce whose delimiter text already occurs in the transcript.
+
+## 2026-12-05: negation window too wide for the spec's own example (Claude Code)
+- **Produced:** a 3-token negation window made "aaj nahi diya toh police aayegi" count as a negated threat, so the mock judge passed the spec's example P11 violation.
+- **Found by:** mock-judge unit test for P11.
+- **Fix:** window reduced to 2 tokens before or after the matched term.
+
+## 2026-12-05: two sessions edited the same repo at once (workflow)
+- **What happened:** the scheduled "continue" task started while an interactive session was still running; both rewrote the Layer 1 checks and one committed M5 with failing tests because the commit was not gated on the test result.
+- **Fix:** stopped the scheduled session, reconciled to the committed fix, and commits are now chained with `&&` after a green test run.

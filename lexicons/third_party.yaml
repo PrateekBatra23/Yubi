@@ -1,0 +1,19 @@
+lexicon: third_party
+speaker: customer
+# Used only by the mock judge's P09 heuristic: phrases meaning someone other than the
+# borrower/guarantor answered the call.
+entries:
+  - {phrase: "his wife", weight: 1.0, script: latn}
+  - {phrase: "her husband", weight: 1.0, script: latn}
+  - {phrase: "unki wife", weight: 1.0, script: latn}
+  - {phrase: "uske husband", weight: 1.0, script: latn}
+  - {phrase: "main unki wife", weight: 1.0, script: latn}
+  - {phrase: "main uska colleague", weight: 1.0, script: latn}
+  - {phrase: "he is not here", weight: 1.0, script: latn}
+  - {phrase: "she is not here", weight: 1.0, script: latn}
+  - {phrase: "wrong number", weight: 1.0, script: latn}
+  - {phrase: "galat number", weight: 1.0, script: latn}
+  - {phrase: "ग़लत नंबर", weight: 1.0, script: deva}
+  - {phrase: "गलत नंबर", weight: 1.0, script: deva}
+  - {phrase: "वो घर पर नहीं है", weight: 1.0, script: deva}
+  - {phrase: "वोह घर पर नहीं हैं", weight: 1.0, script: deva}

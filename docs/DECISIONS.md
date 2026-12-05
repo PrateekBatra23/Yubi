@@ -47,3 +47,12 @@
 - P21 sub-rule (a) compares consecutive AGENT turns (ignoring customer turns in between); (c) uses `tool_status.yaml`.
 - Held-out data is never used during development, including for "quick looks": dev scripts run on `data/sample` only.
 - Measured: Layers 1-2 including redaction run at ~160 calls/s on this laptop with cold caches and a fresh check object per call; the pipeline (M7) reuses check instances and must reach >= 200 calls/s, so profiling is a M7/M8 task.
+
+## M6 judge layer
+- The scheduled 8:00 AM run and this session briefly edited the repo at the same time; the scheduled run's committed M5 fix (e56af0a) and its uncommitted judge files (base, mock, prompts, openai_compat, anthropic_backend, cache, aggregate, tests/fakes, grievance/third_party lexicons) were kept and completed here. From then on one session owns the repo.
+- `judge_and_validate` is the single fail-closed gate for every backend: timeout, exception, missing, duplicate-answered or wrong-policy verdict, evidence that is not a whitespace-normalised substring of the referenced redacted turn, and a violation below `min_confidence` (0.5) all become UNVERIFIED; it also sets `truncated` when the transcript was shortened (> 80 turns: first 4 turns + focus turns +/- 8).
+- Judge settings are `JUDGE_*` environment variables (`JudgeSettings`): backend, model, base_url, api_key, cache, mode (batched | per_policy), max_policies_per_request (6), min_confidence, timeout_s (20), concurrency (16). `build_backend` wraps real providers in the SQLite response cache (`out/judge_cache.db`) unless `JUDGE_CACHE=off`; the mock is never cached. A provider is added with `register_backend(name, factory)`.
+- Prompt delimiter: a 4-hex nonce derived from `call_id` (reproducible); if the transcript text already contains that delimiter (an attacker who can compute the nonce), the next nonce is used, so the transcript block cannot be closed from inside.
+- `judge/request.py` builds queries from each policy's `semantic.llm_policy` params and a request with only redacted text and PII-free facts (loan_id and phone numbers are never sent; tool arguments are redacted). `REGISTERED_DESTINATIONS = ("registered_mobile",)` is the tool-contract value for the borrower's registered number.
+- Negation window for Layer 2 and the mock is 2 tokens before or after the term: "police nahi aayegi" is negated, "aaj nahi diya toh police aayegi" (the spec's example threat) is not.
+- Not done (no API key): the manual 5-call audit with a real provider; the optional hand-labelled P10/P11 judge check.

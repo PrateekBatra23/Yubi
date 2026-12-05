@@ -62,3 +62,11 @@ def combined(findings: list[Finding]) -> str:
         if o in outs:
             return o.value
     return "n/a"
+
+
+def judge_request(call: CallRecord, policy_ids: list[str] | None = None):  # type: ignore[no-untyped-def]
+    """A JudgeBatchRequest for ``call`` covering the given (default: all semantic) policies."""
+    from callguard.judge.request import build_queries, build_request, semantic_policy_ids
+
+    ids = policy_ids or semantic_policy_ids(PACK)
+    return build_request(call, redact_call(call, PACK.lender), build_queries(PACK, ids), PACK)

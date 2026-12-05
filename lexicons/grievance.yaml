@@ -1,0 +1,11 @@
+lexicon: grievance
+speaker: agent
+# Used by the mock judge's P16 heuristic: grievance-officer contact phrases.
+entries:
+  - {phrase: "grievance officer", weight: 1.0, script: latn}
+  - {phrase: "grievance redressal", weight: 1.0, script: latn}
+  - {phrase: "grievance", weight: 0.8, script: latn}
+  - {phrase: "shikayat adhikari", weight: 1.0, script: latn}
+  - {phrase: "helpline", weight: 0.7, script: latn}
+  - {phrase: "शिकायत अधिकारी", weight: 1.0, script: deva}
+  - {phrase: "हेल्पलाइन", weight: 0.7, script: deva}

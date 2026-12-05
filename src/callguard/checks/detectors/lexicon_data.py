@@ -16,7 +16,7 @@ NEGATION_WORDS = frozenset(
 )
 _SENT_SPLIT = regex.compile(r"[.?!।;\n]")
 _TOKEN = regex.compile(r"[\p{L}\p{M}\p{N}']+")
-NEGATION_WINDOW = 3
+NEGATION_WINDOW = 2  # tokens before or after the match; wider windows negate "aaj nahi diya toh police aayegi"
 
 
 @dataclass(frozen=True)
