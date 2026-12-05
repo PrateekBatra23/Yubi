@@ -169,3 +169,23 @@ def test_verdict_latency_is_processing_time_not_batch_queueing(tmp_path: Path) -
     lat = sorted(v.latency_ms for v in vs)
     assert lat[-1] < 500 and lat[len(lat) // 2] < 100  # milliseconds; a batch-wait measure would be seconds
     assert all(v.latency_ms > 0 for v in vs) and len(pipe.latencies_ms) == 80
+
+
+def test_editing_a_policy_without_bumping_the_version_changes_the_idempotency_key(tmp_path: Path) -> None:
+    """Same version, different rubric or threshold: earlier calls are audited again, not skipped as duplicates."""
+    from callguard.pipeline import Pipeline
+    from callguard.sampling import StratifiedSampler
+    from callguard.sinks import SQLiteVerdictSink
+    from callguard.state.sqlite_store import SQLiteStateStore
+    from tests.helpers import PACK
+
+    store = SQLiteStateStore()
+    call = calls()[0]
+
+    def key(pack) -> str:  # type: ignore[no-untyped-def]
+        return Pipeline(pack, store, None, StratifiedSampler(), SQLiteVerdictSink(store.conn)).idempotency_key(call)
+
+    edited = PACK.model_copy(update={"policies": [
+        p.model_copy(update={"checks": [c.model_copy(update={"params": {**c.params, "rubric": "changed"}}) if "rubric" in c.params else c for c in p.checks]})
+        for p in PACK.policies]})
+    assert PACK.version == edited.version and key(PACK) == key(PACK) and key(PACK) != key(edited)

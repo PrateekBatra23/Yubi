@@ -80,3 +80,8 @@ Entries record real flawed AI output found while building, how it was found, and
 - **Produced:** retries were three attempts with sub-second backoff and no pacing; fine against mocks, useless against a real provider.
 - **Found by:** the first full real-judge audit (Gemini free tier, 15 requests/minute): 942 judge errors, so most calls became UNVERIFIED and precision collapsed (fail-closed working as designed, but on avoidable transport errors).
 - **Fix:** `JUDGE_MAX_RPM` pacing, 429 handling that honours the server's "retry in Ns" hint (up to six attempts), a daily quota fails at once as `quota_exhausted`, longer timeout; four new tests.
+
+## 2026-12-05: edited policies were silently skipped as already audited (Claude Code)
+- **Produced:** the idempotency key used only the policy pack's version, so after editing the P16 rubric a re-audit skipped all 400 calls (0 judge requests) and kept the old verdicts.
+- **Found by:** the re-run after the P16 rubric fix reported `skipped_duplicates: 400`.
+- **Fix:** a content digest of the pack is part of the key; response-cache keys include rubrics and examples; regression tests for both.

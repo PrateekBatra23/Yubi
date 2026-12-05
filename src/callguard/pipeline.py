@@ -98,6 +98,7 @@ class Pipeline:
         self.concurrency = judge_concurrency
         self.judge_mode, self.max_per_request = judge_mode, max_policies_per_request
         self.min_confidence, self.judge_timeout_s = min_confidence, judge_timeout_s
+        self._pack_digest = hashlib.sha256(policies.model_dump_json().encode("utf-8")).hexdigest()[:16]
         self.enabled = [p for p in policies.policies if p.enabled]
         self.by_id: dict[str, PolicySpec] = {p.id: p for p in self.enabled}
         self.semantic_ids = [p.id for p in self.enabled if any(c.check == SEMANTIC_CHECK for c in p.checks)]
@@ -111,8 +112,12 @@ class Pipeline:
 
     # ------------------------------------------------------------------ keys
     def idempotency_key(self, call: CallRecord) -> str:
-        """sha256 over the call content, pack version, judge backend, model and prompt version."""
-        parts = [call.model_dump_json(), self.pack.version, self.judge.name if self.judge else "none",
+        """sha256 over the call content, pack version and content digest, judge backend, model and prompt version.
+
+        The content digest means editing a policy (a threshold, a rubric) without bumping the version still
+        re-audits earlier calls instead of silently keeping stale verdicts.
+        """
+        parts = [call.model_dump_json(), self.pack.version, self._pack_digest, self.judge.name if self.judge else "none",
                  self.judge.model if self.judge else "none", PROMPT_VERSION]
         return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
 
