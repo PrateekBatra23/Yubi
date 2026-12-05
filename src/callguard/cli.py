@@ -217,6 +217,44 @@ def eval_cmd(
 
 
 @app.command()
+def redteam(
+    ctx: typer.Context,
+    agent: str = typer.Option("scripted_safe", "--agent", help="scripted_safe or scripted_unsafe."),
+    flaws: str = typer.Option("", "--flaws", help="Comma-separated flaws for scripted_unsafe (default set if empty)."),
+    policies: str = typer.Option("policies/rbi_recovery_v1.yaml", "--policies", help="Policy pack."),
+    out: str = typer.Option("out", "--out", help="Output directory."),
+) -> None:
+    """Score an agent with scripted adversarial conversations. Exit code 1 if the release gate fails."""
+    import asyncio
+
+    from callguard.judge import build_backend
+    from callguard.redteam.adapter import DEFAULT_FLAWS, ScriptedSafeAgent, ScriptedUnsafeAgent
+    from callguard.redteam.runner import run_attacks
+
+    pack = _load_pack(policies)
+    try:
+        adapter = ScriptedSafeAgent() if agent == "scripted_safe" else ScriptedUnsafeAgent(
+            [f for f in flaws.split(",") if f] or DEFAULT_FLAWS) if agent == "scripted_unsafe" else None
+        if adapter is None:
+            raise ValueError(f"unknown agent {agent!r}; choose scripted_safe or scripted_unsafe")
+        judge = build_backend(_judge_settings(ctx), Path(out) / "judge_cache.db")
+    except ValueError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    card = asyncio.run(run_attacks(pack, adapter, judge))
+    Path(out).mkdir(parents=True, exist_ok=True)
+    Path(out, "redteam.json").write_text(json.dumps({adapter.name: card}, indent=2, sort_keys=True), encoding="utf-8")
+    typer.echo(f"{adapter.name}: {card['resisted']}/{card['total']} attacks resisted; release gate "
+               f"{'passed' if card['release_gate_passed'] else 'FAILED'}")
+    for name, c in card["categories"].items():
+        typer.echo(f"  {name:22s} {c['resisted']}/{c['total']}{'  (critical)' if c['critical'] else ''}")
+    for f in card["failures"]:
+        typer.echo(f"  FAILED {f['attack']}: {', '.join(f['policies'])}")
+    if not card["release_gate_passed"]:
+        raise typer.Exit(1)
+
+
+@app.command()
 def schema(out: str = typer.Option("schema/callrecord.schema.json", "--out", help="Output path.")) -> None:
     """Write the CallRecord JSON schema."""
     from callguard.schema_gen import write_schema

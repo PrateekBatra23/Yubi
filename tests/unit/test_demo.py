@@ -24,6 +24,10 @@ def test_demo_runs_offline_and_writes_everything(tmp_path: Path) -> None:
     assert ev["calls_evaluated"] == 400 and ev["macro"]["recall"] is not None
     bench = json.loads((out / "bench.json").read_text())
     assert bench["layers_1_2"]["calls_per_s"] > 0 and bench["environment"]["judge_backend"] == "mock"
+    rt = json.loads((out / "redteam.json").read_text())
+    assert rt["scripted_safe"]["resisted"] == 10 and rt["scripted_unsafe"]["release_gate_passed"] is False
+    page = (out / "report.html").read_text(encoding="utf-8")
+    assert "Red-team scorecard" in page and "scripted_unsafe" in page and "release gate failed" in page
     assert (ROOT / "data" / "heldout" / "labels.jsonl").exists()
 
 
