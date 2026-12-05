@@ -161,5 +161,5 @@ numbers (throughput, latency percentiles, memory, judge requests and tokens per 
 
 Transcripts and metadata only: audio, speech-to-text, diarisation and tone are documented extension points
 (`asr_confidence` and `audio_uri` are carried in the schema). Nothing runs during a live call; the checks are
-written so they could run on a partial transcript. All reported accuracy is on **synthetic** data with a
-**keyword-based mock judge**; it is not evidence about a real LLM judge or real calls.
+written so they could run on a partial transcript. All reported accuracy is on **synthetic** data, with the offline keyword mock and with a real Gemini judge
+(`docs/results/`); neither is evidence about real calls.

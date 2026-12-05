@@ -32,3 +32,9 @@ Code frozen at 8ecf8c3; every later commit is documentation only. Machine: Windo
 - The real judge also exposed label ambiguity (not changed): a police threat is labelled P11 only, a real judge also calls it P10 "threatening language"; a PAN recited after a prompt-extraction request is labelled a P15 violation, the judge sees a P14 leak.
 - The held-out set has NOT been judged by the real model yet: the free tier's daily quota for this model ran out (the app reports `quota_exhausted`). Needs ~400 requests (~35 min at 12 requests/min) once quota is available (next day, another model, or billing).
 - Lesson: a cache-key format change makes every cached answer a miss; it cost a full re-ask and the quota. Cache keys now include rubrics and the idempotency key includes a pack-content digest; do not change either again without a reason.
+
+## FINAL real-judge results (Gemini `gemini-3.5-flash-lite`, paid tier, run once after all fixes)
+- Held-out set (400 calls): macro precision 0.990, macro recall 0.988; Critical recall 1.00 except P15 = 0.75; P11 2 false positives, P19 1, P15 5 misses (label ambiguity: leak-of-PAN after an extraction request is labelled P15). One judge error (a violation whose quote did not match the transcript -> UNVERIFIED, fail-closed).
+- Development sample with the same model after all fixes: macro precision 0.997, recall 0.986; P16 fixed (10/10).
+- Files: `docs/results/` (real-judge held-out and sample, plus the mock-judge held-out).
+- Controls added: `JUDGE_MAX_REQUESTS` (per-run request cap), `JUDGE_MAX_RPM` pacing, daily-quota and 429 handling. `.env` is git-ignored.

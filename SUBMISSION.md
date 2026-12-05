@@ -13,21 +13,20 @@ paragraphs do not mention AI; we apply them by analogy: the lender answers for a
 ## 2. Solution approach and use case
 A compliance officer feeds finished calls in any common transcript format. Each call gets a verdict with quoted
 evidence, a 0-100 risk score and a route: auto-pass, sample, human review or alert (threats, false claims, credential
-requests, injection, wellbeing). A static HTML report shows the review queue. Before release, a red-team suite scores
+requests, injection, wellbeing). Before release, a red-team suite scores
 an agent with scripted attacks using the same checks; a failed Critical category blocks the release. The key
 trade-off is a cascade: exact rules and detectors on every call, the LLM judge on every call only for threats and
 false claims (P10, P11) and elsewhere only when a detector fires or a stratified sampler picks the call.
 
 ## 3. UI design
-One self-contained HTML file (no external assets): summary cards, a policy table with violation
-rates and 95% Wilson intervals (precision/recall when labels exist), a review queue sorted by risk whose rows expand
-to the redacted transcript with evidence highlighted beside the rationale, agent-version breakdown, red-team
-scorecard and benchmarks.
+One self-contained HTML file: summary cards, a policy table with violation rates and 95% Wilson intervals, a
+risk-sorted review queue whose rows expand to the redacted transcript with evidence highlighted beside the
+rationale, agent-version breakdown, red-team scorecard and benchmarks.
 
 ## 4. Architecture and technical approach
-Ingest (lenient adapters, dead letters) → PII redaction (checksum-validated Aadhaar/Luhn, nothing unredacted leaves
-the process) → Layer 1 deterministic checks with a borrower state store (frequency caps, do-not-call windows) →
-Layer 2 detectors (script-aware lexicons so Devanagari matches; number, date and disclosure extraction) → Layer 3
+Ingest (lenient adapters, dead letters) → PII redaction (Verhoeff/Luhn-validated; only redacted text leaves the
+process) → Layer 1 deterministic checks with a borrower state store (frequency caps, do-not-call windows) →
+Layer 2 detectors (script-aware lexicons so Devanagari matches; number and date extraction) → Layer 3
 judge behind one protocol (mock, OpenAI-compatible, Anthropic; batched requests, nonce-delimited prompts, response
 cache) → aggregator → scorer/router → sinks. Policies are YAML resolved through a check registry, so a rule change
 is configuration. Python 3.12, uv-locked, SQLite behind store protocols.
@@ -39,26 +38,27 @@ every violation quotes redacted text; I5 no planted PII reaches any output; I6 i
 `PYTHONHASHSEED`; I7 Critical violations reach a human; I8 risk never drops when a violation is added; I9 shuffled
 input gives the same verdicts in batch and replay (late arrivals re-run later calls); I10 nothing is dropped
 silently; I11 redaction is idempotent and keeps amounts; I12 a Layer 1/2 violation is never overruled; I13 credential
-requests are never compliant; I14 recorded promises match what the customer agreed. State is read as "calls strictly
-before this one", so results are independent of arrival order.
+requests are never compliant; I14 recorded promises match what the customer agreed.
 
 ## 6. Benchmarks
-Held-out synthetic set (400 calls, different seed and phrasing, mock judge): macro precision 1.000, macro recall
-0.950; Critical-policy recall 1.00 except P15 (0.40); weakest policies P15 and P19. Layers 1-2: 218 calls/s on one core
-(p50 4.6 ms, p99 6.7 ms); full pipeline with the mock judge audits 100,000 calls end to end in 616 s (162 calls/s,
-584,000/hour, peak 3.1 GB); replay arrival-to-verdict p50 9 ms, p99 21 ms. Environment: Windows 11 laptop, AMD64
-Family 23, 12 logical cores, 7.4 GB, Python 3.12, commit 8ecf8c3. **The data is synthetic and the default judge is
-keyword-based; these numbers do not measure a real LLM judge.** Full tables: `out/eval.json`, `out/bench.json`.
+Held-out synthetic set (400 calls, new seed and wording). **Real judge (Gemini 3.5 Flash-Lite): macro precision 0.990,
+recall 0.988**; Critical recall 1.00 except P15 0.75 (weakest P15, P11). Offline keyword mock: 1.000 / 0.950, P15 0.40.
+Layers 1-2: 218 calls/s on one core (p50 4.6 ms, p99 6.7 ms); the full pipeline with the mock audits 100,000 calls in
+616 s; replay arrival-to-verdict p50 9 ms, p99 21 ms. Real judge: about 0.26M input and 0.05M output tokens per 400
+calls (estimated), roughly $51 per 100,000 calls at $0.30/$2.50 per million tokens. Laptop: Windows 11, 12 logical
+cores, 7.4 GB, commit 8ecf8c3. **The data is synthetic and its labels come from the same author as the
+checks.** Tables: `docs/results/`.
 
 ## 7. Trade-offs and scalability
 Judging P10/P11 on every call costs 100,000 judge requests per 100,000 calls batched (311,900 per policy, 70,000 if only triggers and samples were judged)
-and buys wording the word lists miss; fail-closed UNVERIFIED sends more calls to humans during provider outages;
+and catches wording the word lists miss; fail-closed UNVERIFIED sends more calls to humans during provider outages;
 regex plus checksums miss free-text names. At 10× (1M calls a day, about 25 calls/s in the
 window) the judge is the bottleneck: remedy is a small distilled Layer 2.5 classifier, adaptive sampling rates and
 caching; Redis for per-borrower counters, Postgres for verdicts, and a Kafka topic partitioned by borrower feeding
 stateless workers.
 
 ## 8. AI assistance audit log
-Built with Claude Code. Flawed outputs found by tests and fixed: a redactor that treated OTP digits as money and split
-a grouped card number (Hypothesis I5/I11); a judge-prompt nonce anyone knowing the call ID could forge; latency
-percentiles that measured queueing. See `docs/AI_AUDIT_LOG.md`.
+Built with Claude Code. Flawed outputs found by tests and a real model, then fixed: a redactor that treated OTP digits as
+money and split a grouped card (Hypothesis I5/I11); a forgeable judge-prompt nonce; latency that measured queueing; a prompt
+that never showed the JSON schema, a backend that gave up on rate limits, and stale verdicts after policy edits (all found
+by the real Gemini run). See `docs/AI_AUDIT_LOG.md`.
