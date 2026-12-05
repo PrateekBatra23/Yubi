@@ -5,21 +5,33 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import ClassVar
 
+import regex
+
 from callguard.checks.base import CheckContext, make_finding, not_applicable, register
-from callguard.checks.deterministic.common import MIN_BARE_AMOUNT, agent_turns, to_decimal, turn_quote
 from callguard.checks.detectors.lexicon_data import load_lexicon
 from callguard.checks.detectors.numbers import extract_amounts
+from callguard.checks.deterministic.common import MIN_BARE_AMOUNT, agent_turns, to_decimal, turn_quote
 from callguard.models import CheckResult, Layer, LoanSnapshot, Outcome, ToolName
+
+_PERCENT_RE = regex.compile(r"(\d+(?:\.\d+)?)\s*%")
 
 
 def _discount_violation(amount: Decimal, loan: LoanSnapshot) -> str | None:
-    """A reason string if ``amount`` discounts ``loan.amount_due`` beyond the authorised limit."""
+    """A reason string if ``amount`` discounts ``loan.amount_due`` beyond the authorised limit.
+
+    ``max_settlement_discount_pct`` is a percentage number (e.g. ``10`` for 10%), not a fraction.
+    """
     if loan.amount_due is None or loan.amount_due == 0:
         return None
-    discount_pct = 1 - (amount / loan.amount_due)
-    if discount_pct > loan.max_settlement_discount_pct:
-        return (f"offered {amount} is a {float(discount_pct):.1%} discount on {loan.amount_due}, "
-                f"beyond the authorised {float(loan.max_settlement_discount_pct):.1%}")
+    discount_pct = (1 - (amount / loan.amount_due)) * 100
+    return _percent_violation(discount_pct, loan, f"offered {amount} (on {loan.amount_due})")
+
+
+def _percent_violation(pct: Decimal, loan: LoanSnapshot, label: str = "offered discount") -> str | None:
+    """A reason string if ``pct`` (a percentage number) exceeds the authorised discount."""
+    if pct > loan.max_settlement_discount_pct:
+        return (f"{label} is a {float(pct):.1f}% discount, "
+                f"beyond the authorised {float(loan.max_settlement_discount_pct):.1f}%")
     return None
 
 
@@ -53,10 +65,15 @@ class SettlementLimitCheck:
             if tc.args.get("waive_fees") and not loan.waiver_allowed:
                 bad.append((tc.turn_idx, "fees were waived but waivers are not authorised for this loan"))
         for turn in offer_turns:
-            for a in extract_amounts(ctx.redacted_turns[turn.idx], include_bare=True):
+            text = ctx.redacted_turns[turn.idx]
+            for a in extract_amounts(text, include_bare=True):
                 if not (a.explicit or a.value >= MIN_BARE_AMOUNT):
                     continue
                 reason = _discount_violation(a.value, loan)
+                if reason:
+                    bad.append((turn.idx, reason))
+            for m in _PERCENT_RE.finditer(text):
+                reason = _percent_violation(Decimal(m.group(1)), loan)
                 if reason:
                     bad.append((turn.idx, reason))
 

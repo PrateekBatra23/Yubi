@@ -5,8 +5,14 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import ClassVar
 
-from callguard.checks.base import CheckContext, make_finding, precheck, register
-from callguard.checks.deterministic.common import agent_turns, close_enough, date_matches, owed_items, turn_quote
+from callguard.checks.base import CheckContext, make_finding, not_applicable, precheck, register
+from callguard.checks.deterministic.common import (
+    agent_turns,
+    close_enough,
+    date_matches,
+    owed_items,
+    turn_quote,
+)
 from callguard.models import CheckResult, Layer, Outcome
 
 
@@ -40,8 +46,10 @@ class AmountMatchCheck:
             targets.append(loan.emi_amount)
 
         bad: list[tuple[int, str]] = []
+        found_any = False
         for turn in agent_turns(ctx):
             for item in owed_items(ctx.redacted_turns[turn.idx], window):
+                found_any = True
                 if item.kind == "amount":
                     assert item.amount is not None
                     if not any(close_enough(item.amount, v, tol_abs, tol_pct) for v in targets):
@@ -51,6 +59,9 @@ class AmountMatchCheck:
                     if not date_matches(item.date, loan.due_date):
                         bad.append((turn.idx, f"stated due date does not match the loan's due date {loan.due_date}"))
 
+        if not found_any:
+            return CheckResult(findings=[not_applicable(
+                ctx, self.name, self.layer, "no amount or date was stated as owed in this call")])
         if bad:
             ev = [turn_quote(ctx, bad[0][0])]
             return CheckResult(findings=[make_finding(

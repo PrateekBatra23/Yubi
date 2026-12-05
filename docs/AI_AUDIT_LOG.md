@@ -31,3 +31,13 @@ Entries record real flawed AI output found while building, how it was found, and
 - **Produced:** a dev comparison command that also ran on `data/heldout`, against the project rule never to look at held-out data during development.
 - **Found by:** the tool-permission classifier blocked the command before it ran.
 - **Fix:** dev scripts are run on `data/sample` only; held-out data is read only by the final evaluation (`callguard eval` in the demo).
+
+## 2026-12-05: P08 compared a fraction against a percentage (Claude Code)
+- **Produced:** `settlement_limit` computed `discount_pct` as a 0-1 fraction (`1 - amount/amount_due`) but compared it directly to `loan.max_settlement_discount_pct`, which the data contract and tests store as a percentage number (`"10"` meaning 10%, not `0.10`). A 10% discount (`0.10`) was never `>` the configured `10`, so no settlement offer was ever flagged. It also had no path for a discount stated as a bare percentage in speech ("a 25% discount"), only for a stated currency amount.
+- **Found by:** `tests/unit/test_layer1_content_checks.py::test_settlement_limits` and `test_settlement_offer_language` (3 failing cases) when the M5 milestone test suite was run after the commit.
+- **Fix:** `discount_pct` is now computed on the same 0-100 scale as the config field, and a bare `N%` mention near offer language is checked directly against the limit as well as amounts converted via `amount_due`.
+
+## 2026-12-05: P07 returned PASS for calls that never stated an owed amount (Claude Code)
+- **Produced:** `amount_match` fell through to PASS whenever no stated amount or date failed to match the loan snapshot, including calls where the agent never stated an owed amount or date at all (nothing was actually checked).
+- **Found by:** `tests/unit/test_layer1_content_checks.py::test_amount_match` (`"Thank you, I recorded Rs 5,000..."`, `"Pending for 3 days."`) and `test_amount_match_ignores_customer_amounts_and_na_without_loan`, which expect N/A when nothing was examined.
+- **Fix:** the check now tracks whether any owed amount or date was found at all and returns N/A (not PASS) when the call gave it nothing to compare.
