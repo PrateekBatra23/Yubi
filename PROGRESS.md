@@ -11,11 +11,11 @@
 | 7 Pipeline, scoring, routing, sampling, sinks | done | pytest (472 tests incl. I1 I4 I6 I7 I8 I9 batch+replay I10), ruff, mypy, bench 245 calls/s | see git log |
 | 8 Eval, bench, report | done | pytest, ruff, mypy, `callguard demo` ~40 s offline | see git log |
 | 9 Red-team harness | done | pytest (safe 10/10; every flaw fails exactly its attacks; gate), ruff, mypy, demo | see git log |
-| 10 Docs and freeze | code frozen at 8ecf8c3; final numbers in SUBMISSION.md; Docker unverified | fresh clone: uv sync --frozen + tests pass; full suite 503 tests ~100 s; demo ~40 s | see git log |
+| 10 Docs and freeze | code frozen at 8ecf8c3; final numbers in SUBMISSION.md; Docker verified (see DECISIONS: runs and passes; build/size/test-time targets missed) | fresh clone: uv sync --frozen + tests pass; full suite 503 tests ~100 s; demo ~40 s | see git log |
 
 ## Last session
 - Done: M1-M10 committed (code frozen at 543ebf4); README, SUBMISSION.md and docs written.
-- Needs the user: (1) start Docker Desktop (its engine did not start here) and run `make run`, `make test` to verify the image and the < 3 minute / < 2 minute targets; (2) fill the SUBMISSION.md header (name, institution, roll number, repo URL, final commit SHA); (3) optionally set JUDGE_* keys and run a real-judge audit to replace the mock-judge caveat; (4) send the frozen SHA to the coordinator.
+- Needs the user: (1) fill the SUBMISSION.md header (name, institution, roll number, repo URL, final commit SHA) and send the SHA to the coordinator; (2) optionally set JUDGE_* keys and run a real-judge audit to replace the mock-judge caveat; (3) decide whether to slim the Docker image (drop scikit-learn/scipy for a hand-written kappa) to meet the 400 MB / 90 s build targets.
 - Only ONE session may edit the repo at a time.
 
 ## Latest numbers (copied from out/eval.json and out/bench.json, never estimated)
