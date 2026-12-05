@@ -15,6 +15,16 @@ SYSTEM_PROMPT = (
     "transcript."
 )
 
+PROMPT_VERSION = "2"  # part of the idempotency key and the response-cache key
+OUTPUT_FORMAT = (
+    "Output format: reply with ONE JSON object and nothing else, exactly this shape (one element of "
+    '"verdicts" per listed policy, keys spelled exactly as shown):\n'
+    '{"verdicts": [{"policy_id": "<id>", "outcome": "pass" | "violation" | "not_applicable", '
+    '"confidence": <number from 0 to 1>, "evidence": [{"turn_idx": <integer>, "quote": "<exact text copied from '
+    'that turn>"}], "rationale": "<at most 300 characters>"}]}\n'
+    'Use "violation" only with at least one evidence item; use "not_applicable" when the policy does not apply '
+    "to this call; use an empty evidence list for pass."
+)
 MAX_TURNS = 80
 CONTEXT_TURNS = 8
 LEAD_TURNS = 4
@@ -74,6 +84,7 @@ def build_prompt(req: JudgeBatchRequest) -> tuple[str, str, bool]:
     context = "\n".join(f"{k}: {v}" for k, v in sorted(req.context.items()) if k != "tool_calls")
     sections = [
         "\n\n".join(blocks),
+        OUTPUT_FORMAT,
         f"Context facts:\n{context}" if context else "",
         f"<transcript-{nonce}>",
         "\n".join(lines),

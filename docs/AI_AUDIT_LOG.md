@@ -70,3 +70,8 @@ Entries record real flawed AI output found while building, how it was found, and
 - **Produced:** `latency_ms` was "now minus the time phase 1 started", and the Layer 3 timer started before the concurrency semaphore. In batch mode that made per-call p50 about 56 s and Layer 3 p50 about 8 s on 20,000 calls.
 - **Found by:** reading the first 20,000-call `bench.json` against the measured ~190 calls/s throughput (the numbers could not both be right).
 - **Fix:** latency is the call's own Layers 1-2 time plus its judge time (timer started after the semaphore is acquired); regression test `test_verdict_latency_is_processing_time_not_batch_queueing`; the benchmark was re-run.
+
+## 2026-12-05: the judge prompt never showed the model the JSON schema (Claude Code)
+- **Produced:** the prompt only said "reply with {"verdicts": [...]}"; every test used fake backends that already knew the schema.
+- **Found by:** the first real call to Gemini (`gemini-3.5-flash-lite`) returned valid JSON with `verdict` and a plain-string `evidence`, so validation failed closed to `UNVERIFIED` (parse_error).
+- **Fix:** an explicit output-format block in the prompt, prompt version bumped to 2 (it is part of the idempotency and cache keys), regression test. A second slip, the format constant defined but never inserted into the prompt, was caught by the prompt token count (139) before it cost anything.

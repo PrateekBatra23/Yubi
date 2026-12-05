@@ -20,6 +20,7 @@ from typing import Protocol
 from callguard.aggregate import combine_policy_findings
 from callguard.checks.base import Check, CheckContext, get_check
 from callguard.judge.base import JudgeBackend, PolicyQuery
+from callguard.judge.prompts import PROMPT_VERSION
 from callguard.judge.request import SEMANTIC_CHECK, build_queries, build_request
 from callguard.judge.runner import judge_call
 from callguard.models import (
@@ -40,7 +41,6 @@ from callguard.scoring import call_status, risk_score, route_call
 from callguard.sinks import AlertSink, SQLiteVerdictSink
 from callguard.state.base import BorrowerStateStore
 
-PROMPT_VERSION = "1"
 NON_RETRYABLE_JUDGE_ERRORS = ("judge_error:low_confidence", "judge_error:violation_without_evidence")
 FAR_FUTURE = datetime.max.replace(tzinfo=UTC)
 

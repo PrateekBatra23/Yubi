@@ -236,3 +236,11 @@ def test_dotenv_is_loaded_and_the_placeholder_key_is_rejected(tmp_path: Path, mo
     assert JudgeSettings(_env_file=env).backend == "mock"  # type: ignore[call-arg]
     real = JudgeSettings(backend="anthropic", model="m1", api_key="sk-test", cache="off")
     assert build_backend(real).name == "anthropic"
+
+
+def test_prompt_spells_out_the_exact_json_shape() -> None:
+    """A real provider only returns our schema if the prompt shows it (Gemini answered with "verdict" otherwise)."""
+    _, user, _ = build_prompt(req())
+    for key in ('"verdicts"', '"policy_id"', '"outcome"', '"confidence"', '"evidence"', '"turn_idx"', '"quote"', '"rationale"'):
+        assert key in user
+    assert user.index("Output format") < user.index("<transcript-")

@@ -55,10 +55,12 @@ class CachedJudgeBackend:
     The mock backend bypasses the cache -- callers simply never wrap it.
     """
 
-    def __init__(self, inner: JudgeBackend, cache: JudgeCache, prompt_version: str = "1") -> None:
+    def __init__(self, inner: JudgeBackend, cache: JudgeCache, prompt_version: str | None = None) -> None:
         self._inner = inner
         self._cache = cache
-        self._prompt_version = prompt_version
+        from callguard.judge.prompts import PROMPT_VERSION
+
+        self._prompt_version = prompt_version or PROMPT_VERSION
         self.name = inner.name
         self.model = inner.model
 
