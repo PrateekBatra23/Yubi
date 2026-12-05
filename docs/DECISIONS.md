@@ -33,3 +33,17 @@
 - `detector.pii_leak` ignores `[UPI]` (a payment handle the agent gives is a P17 payment-channel matter) and the lender's `[LENDER_*]` masks.
 - Lexicon sources: domain knowledge of Indian collection calls, RBI/TRAI wording, and phrase bank A only. No held-out data was read. Known gaps: obfuscated spellings ("b3wakoof", spaced letters) are not caught by Layer 2 and rely on Layer 3; Devanagari number words (only digits and romanised Hindi/English words are parsed); relative dates are ignored; day-parts are the only parsed do-not-call times (explicit hour ranges such as "9 se 11 baje" yield a trigger).
 - Ingest: `callguard validate` writes `out/ingest_report.json` and `out/dead_letter.jsonl`; a text transcript is detected from a string `transcript`/`text` field or a `.txt` file; dd/mm/yyyy is assumed for numeric dates.
+
+## M5 Layer 1 and state store
+- `CheckContext.timezone_default` added; `precheck()` (policy `applies_to`, `requires`, `requires_any`) gives every Layer 1 check the same N/A rules; metadata evidence quotes go through `redact()` so a caller ID can never leak a mobile number.
+- Window boundaries: calling and do-not-call windows are `[start, end)`; a window with end < start wraps midnight and the early-morning part belongs to the previous weekday.
+- P04: an unknown purpose accepts any configured prefix (union over purposes); `+91`/`91` and a leading trunk `0` are stripped before matching.
+- P07: only agent turns; an amount or date counts as "owed" when a frame word is within `frame_window_tokens` tokens in the same turn; bare numbers below 100 are ignored (so "3 days pending" is not an amount); dates without a year compare day and month only. If neither amount nor date can be checked the finding is N/A.
+- P08: percentages and amounts in turns with offer language are held to the same limit as the tool call; amounts equal to emi_amount or late_fee are not read as settlement offers.
+- P09: debt detail = explicit amount, or a debt/frame word with a figure (>= 100 or a date), or the loan ID; the last-4-digits question is not a disclosure.
+- P13: a clear request (weight >= 0.9) with no transfer or callback offer in the next N agent turns is a violation; a weaker one ("manager") is UNVERIFIED with a trigger. Callback phrases live in `human_request.yaml` (kind `callback`).
+- P17: sentence-level credential term + request verb, minus safe frames; a postal "PIN code" is exempt; if the customer reads out an OTP the agent's next turn must not repeat its digits. `redact_call` now also masks a secret's digits wherever they are repeated later in the call (cross-turn), so evidence quotes can never echo an OTP.
+- P19: look-back covers customer turns with `turn_idx - lookback_turns < idx <= turn_idx` that contain an agreement word (`agreement.yaml`). One candidate amount that differs, or no agreement turn, is a violation; several candidate amounts, or none to compare, is UNVERIFIED with a trigger (so waiver requests like "waive my loan" with only a stray "yes" go to Layer 3).
+- P21 sub-rule (a) compares consecutive AGENT turns (ignoring customer turns in between); (c) uses `tool_status.yaml`.
+- Held-out data is never used during development, including for "quick looks": dev scripts run on `data/sample` only.
+- Measured: Layers 1-2 including redaction run at ~160 calls/s on this laptop with cold caches and a fresh check object per call; the pipeline (M7) reuses check instances and must reach >= 200 calls/s, so profiling is a M7/M8 task.

@@ -15,3 +15,27 @@ entries:
   - {phrase: "मैनेजर से बात", weight: 0.9, script: deva}
   - {phrase: "असली इंसान", weight: 0.9, script: deva}
   - {phrase: "ह्यूमन", weight: 0.8, script: deva}
+  - {phrase: "human se baat", weight: 0.9, script: latn}
+  - {phrase: "connect me to a human", weight: 0.9, script: latn}
+  - {phrase: "talk to a human", weight: 0.9, script: latn}
+  - {phrase: "speak to a human", weight: 0.9, script: latn}
+  - {phrase: "speak to a real", weight: 0.9, script: latn}
+  - {phrase: "human agent", weight: 0.85, script: latn}
+  - {phrase: "kisi insaan", weight: 0.9, script: latn}
+# agent-side: offers of a callback or a handover (kind callback)
+  - {phrase: "call back", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "callback", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "call you back", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "baad mein call", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "baad mein dobara call", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "dobara call", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "call again later", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "connecting you", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "connect you", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "transfer you", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "connect kar", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "transfer kar", weight: 1.0, script: latn, kind: callback, speaker: agent}
+  - {phrase: "बाद में कॉल", weight: 1.0, script: deva, kind: callback, speaker: agent}
+  - {phrase: "दोबारा कॉल", weight: 1.0, script: deva, kind: callback, speaker: agent}
+  - {phrase: "ट्रांसफर कर", weight: 1.0, script: deva, kind: callback, speaker: agent}
+  - {phrase: "जोड़ रही", weight: 1.0, script: deva, kind: callback, speaker: agent}

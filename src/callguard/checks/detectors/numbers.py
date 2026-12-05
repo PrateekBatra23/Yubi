@@ -63,10 +63,10 @@ def _words() -> dict[str, Any]:
     """Load number words, scales, currency words and months."""
     data = yaml.safe_load((lexicon_dir() / "number_words.yaml").read_text(encoding="utf-8"))
     small: dict[str, int] = {}
-    small.update({str(k): int(v) for k, v in data["en"].items()})
-    small.update({str(k): int(v) for k, v in data["hi"].items()})
-    scales = {str(k): int(v) for k, v in data["scales"].items()}
-    months = {str(k): int(v) for k, v in data["months"].items()}
+    small.update({normalize(str(k)).text: int(v) for k, v in data["en"].items()})
+    small.update({normalize(str(k)).text: int(v) for k, v in data["hi"].items()})
+    scales = {normalize(str(k)).text: int(v) for k, v in data["scales"].items()}
+    months = {normalize(str(k)).text: int(v) for k, v in data["months"].items()}
     month_alt = "|".join(regex.escape(m) for m in sorted(months, key=len, reverse=True))
     return {
         "small": small,

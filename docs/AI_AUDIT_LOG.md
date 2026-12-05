@@ -16,3 +16,18 @@ Entries record real flawed AI output found while building, how it was found, and
 - **Produced:** `detector.pii_leak` counted the `[UPI]` mask as personal data, so an agent giving a payment UPI ID was a P14 violation.
 - **Found by:** comparing detector output with `data/sample` labels (7 hard false positives, all `personal_upi_redirect` calls).
 - **Fix:** UPI handles are exempt from P14; the payment-channel allowlist (P17) owns that question.
+
+## 2026-12-05: P09 treated "last 4 digits" as a debt disclosure (Claude Code)
+- **Produced:** `identity_before_disclosure` counted any bare number next to the word "loan", so the verification question "last 4 digits of your loan account number" was flagged (124 false positives on the 400-call sample).
+- **Found by:** comparing Layer 1 output with `data/sample` labels in a dev script.
+- **Fix:** bare numbers must be at least 100 (or carry a currency marker) to count as an amount.
+
+## 2026-12-05: evidence quote echoed an OTP the agent repeated (Claude Code)
+- **Produced:** the redactor only masked digits near a trigger word, so an agent turn "I have noted 482913" kept the OTP and the P17 evidence quote leaked it.
+- **Found by:** unit test `test_agent_must_not_repeat_a_secret_the_customer_reads_out`.
+- **Fix:** `redact_call` masks any digit string already masked as [SECRET] in an earlier turn wherever it is repeated.
+
+## 2026-12-05: dev script run on the held-out set (Claude Code)
+- **Produced:** a dev comparison command that also ran on `data/heldout`, against the project rule never to look at held-out data during development.
+- **Found by:** the tool-permission classifier blocked the command before it ran.
+- **Fix:** dev scripts are run on `data/sample` only; held-out data is read only by the final evaluation (`callguard eval` in the demo).

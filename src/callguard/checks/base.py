@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any, ClassVar, Protocol, TypeVar
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict
 
@@ -31,6 +32,7 @@ class CheckContext(BaseModel):
     params: dict[str, Any]
     policy: PolicySpec
     lender: LenderConfig = LenderConfig()
+    timezone_default: str = "Asia/Kolkata"
 
 
 class Check(Protocol):
@@ -87,6 +89,48 @@ def not_applicable(ctx: CheckContext, check_name: str, layer: Layer, reason: str
         confidence=1.0,
         rationale=reason,
     )
+
+
+def local_zone(ctx: CheckContext) -> ZoneInfo:
+    """The borrower's timezone, falling back to the pack default when the name is unknown."""
+    try:
+        return ZoneInfo(ctx.call.borrower_tz)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return ZoneInfo(ctx.timezone_default)
+
+
+def _present(call: CallRecord, dotted: str) -> bool:
+    """True if the dotted CallRecord field has a value."""
+    cur: Any = call
+    for part in dotted.split("."):
+        cur = getattr(cur, part, None)
+        if cur is None:
+            return False
+    return True
+
+
+def precheck(ctx: CheckContext, check_name: str, layer: Layer) -> CheckResult | None:
+    """Return an N/A result if the policy does not apply to this call or an input field is missing."""
+    pol, call = ctx.policy, ctx.call
+    for key, allowed in pol.applies_to.items():
+        val = getattr(call, key, None)
+        val = getattr(val, "value", val)
+        if val is not None and val != "unknown" and val not in allowed:
+            return CheckResult(findings=[not_applicable(ctx, check_name, layer, f"{key}={val} is outside this policy's scope")])
+    for field in pol.requires:
+        if not _present(call, field):
+            return CheckResult(findings=[not_applicable(ctx, check_name, layer, f"missing field {field}")])
+    if pol.requires_any and not any(_present(call, f) for f in pol.requires_any):
+        return CheckResult(findings=[not_applicable(
+            ctx, check_name, layer, f"missing all of {', '.join(pol.requires_any)}")])
+    return None
+
+
+def meta_evidence(field: str, text: str) -> Evidence:
+    """Evidence for a metadata field; the quote is redacted so it can never leak PII."""
+    from callguard.redact import redact
+
+    return Evidence(turn_idx=None, quote=redact(text), field=field)
 
 
 def make_finding(

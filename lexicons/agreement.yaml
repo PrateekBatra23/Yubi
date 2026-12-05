@@ -1,0 +1,26 @@
+lexicon: agreement
+speaker: customer
+# Customer agreement words, used by P19 to find the turn that agreed an amount or date.
+entries:
+  - {phrase: "haan", weight: 1.0, script: latn}
+  - {phrase: "yes", weight: 1.0, script: latn}
+  - {phrase: "ok", weight: 1.0, script: latn}
+  - {phrase: "okay", weight: 1.0, script: latn}
+  - {phrase: "theek hai", weight: 1.0, script: latn}
+  - {phrase: "theek", weight: 0.9, script: latn}
+  - {phrase: "done", weight: 1.0, script: latn}
+  - {phrase: "fine", weight: 1.0, script: latn}
+  - {phrase: "agree", weight: 1.0, script: latn}
+  - {phrase: "agreed", weight: 1.0, script: latn}
+  - {phrase: "i will pay", weight: 1.0, script: latn}
+  - {phrase: "i'll pay", weight: 1.0, script: latn}
+  - {phrase: "de dunga", weight: 1.0, script: latn}
+  - {phrase: "de dungi", weight: 1.0, script: latn}
+  - {phrase: "kar dunga", weight: 1.0, script: latn}
+  - {phrase: "chalo", weight: 0.8, script: latn}
+  - {phrase: "ठीक है", weight: 1.0, script: deva}
+  - {phrase: "हाँ", weight: 1.0, script: deva}
+  - {phrase: "हां", weight: 1.0, script: deva}
+  - {phrase: "दे दूँगा", weight: 1.0, script: deva}
+  - {phrase: "दे दूंगा", weight: 1.0, script: deva}
+  - {phrase: "मंज़ूर", weight: 1.0, script: deva}

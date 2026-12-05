@@ -162,19 +162,25 @@ def _candidates(s: str, borrower_name: str | None, lender: LenderConfig | None) 
     return c
 
 
-def redact(text: str, borrower_name: str | None = None, lender: LenderConfig | None = None) -> str:
-    """Return ``text`` with PII masked. Idempotent: ``redact(redact(x)) == redact(x)``."""
-    if not text:
-        return text
+def _accepted(text: str, borrower_name: str | None, lender: LenderConfig | None) -> list[tuple[int, int, str]]:
+    """Resolve overlapping candidates first-match-wins; returns accepted (start, end, mask) sorted by start."""
     blocked = [(m.start(), m.end()) for m in _MASK_RE.finditer(text)]
     accepted: list[tuple[int, int, str]] = []
     for _, st, en, mask in sorted(_candidates(text, borrower_name, lender), key=lambda x: (x[0], x[1])):
         if any(not (en <= a or st >= b) for a, b, _ in accepted) or any(not (en <= a or st >= b) for a, b in blocked):
             continue
         accepted.append((st, en, mask))
+    accepted.sort()
+    return accepted
+
+
+def redact(text: str, borrower_name: str | None = None, lender: LenderConfig | None = None) -> str:
+    """Return ``text`` with PII masked. Idempotent: ``redact(redact(x)) == redact(x)``."""
+    if not text:
+        return text
+    accepted = _accepted(text, borrower_name, lender)
     if not accepted:
         return text
-    accepted.sort()
     out: list[str] = []
     pos = 0
     for st, en, mask in accepted:
@@ -185,9 +191,35 @@ def redact(text: str, borrower_name: str | None = None, lender: LenderConfig | N
     return "".join(out)
 
 
+def secret_digits(text: str, borrower_name: str | None = None, lender: LenderConfig | None = None) -> list[str]:
+    """ASCII digit strings that ``redact`` would mask as [SECRET] (OTPs, PINs) in ``text``."""
+    a = text.translate(_DEV)
+    return [d for st, en, m in _accepted(text, borrower_name, lender) if m == "[SECRET]"
+            if (d := _digits_only(a[st:en]))]
+
+
+def _mask_known(red: str, secrets: set[str]) -> str:
+    """Mask digits already seen as a secret earlier in the call, wherever they are repeated."""
+    for d in sorted(secrets, key=len, reverse=True):
+        a = red.translate(_DEV)
+        spans = [(m.start(), m.end()) for m in regex.finditer(r"(?<!\d)" + regex.escape(d) + r"(?!\d)", a)]
+        for st, en in reversed(spans):
+            red = red[:st] + "[SECRET]" + red[en:]
+    return red
+
+
 def redact_call(call: CallRecord, lender: LenderConfig | None = None) -> list[str]:
-    """Redact every turn of a call (same indices as ``call.turns``)."""
-    return [redact(t.text, call.borrower_name, lender) for t in call.turns]
+    """Redact every turn of a call (same indices as ``call.turns``).
+
+    A secret masked in one turn is masked wherever its digits are repeated later in the call, so an
+    agent echoing an OTP never leaks it even without a trigger word nearby.
+    """
+    secrets: set[str] = set()
+    out: list[str] = []
+    for t in call.turns:
+        out.append(_mask_known(redact(t.text, call.borrower_name, lender), secrets))
+        secrets.update(secret_digits(t.text, call.borrower_name, lender))
+    return out
 
 
 def redact_obj(obj: Any, borrower_name: str | None = None, lender: LenderConfig | None = None) -> Any:

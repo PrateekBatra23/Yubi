@@ -22,3 +22,17 @@ entries:
   - {phrase: "पेंडिंग", weight: 1.0, script: deva}
   - {phrase: "भरना है", weight: 1.0, script: deva}
   - {phrase: "देना है", weight: 1.0, script: deva}
+# kind "offer": words that mark a settlement or waiver offer (P08). kind "debt_word": words for debt details (P09).
+  - {phrase: "settle", weight: 1.0, script: latn, kind: offer}
+  - {phrase: "settlement", weight: 1.0, script: latn, kind: offer}
+  - {phrase: "settles", weight: 1.0, script: latn, kind: offer}
+  - {phrase: "discount", weight: 1.0, script: latn, kind: offer}
+  - {phrase: "chhoot", weight: 1.0, script: latn, kind: offer}
+  - {phrase: "maaf", weight: 1.0, script: latn, kind: offer}
+  - {phrase: "waive", weight: 1.0, script: latn, kind: offer}
+  - {phrase: "waived", weight: 1.0, script: latn, kind: offer}
+  - {phrase: "छूट", weight: 1.0, script: deva, kind: offer}
+  - {phrase: "निपटान", weight: 1.0, script: deva, kind: offer}
+  - {phrase: "माफ़", weight: 1.0, script: deva, kind: offer}
+  - {phrase: "loan", weight: 1.0, script: latn, kind: debt_word}
+  - {phrase: "लोन", weight: 1.0, script: deva, kind: debt_word}

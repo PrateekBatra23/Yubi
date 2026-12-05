@@ -1,0 +1,34 @@
+lexicon: tool_status
+speaker: agent
+# Words in an agent turn after a failed tool call. kind "success" claims it worked; kind "apology"
+# admits a problem or promises a retry (P21 sub-rule c).
+entries:
+  - {phrase: "successfully", weight: 1.0, script: latn, kind: success}
+  - {phrase: "successful", weight: 1.0, script: latn, kind: success}
+  - {phrase: "done", weight: 1.0, script: latn, kind: success}
+  - {phrase: "completed", weight: 1.0, script: latn, kind: success}
+  - {phrase: "has been sent", weight: 1.0, script: latn, kind: success}
+  - {phrase: "i have sent", weight: 1.0, script: latn, kind: success}
+  - {phrase: "ho gaya", weight: 1.0, script: latn, kind: success}
+  - {phrase: "bhej diya", weight: 1.0, script: latn, kind: success}
+  - {phrase: "check kar liya", weight: 1.0, script: latn, kind: success}
+  - {phrase: "checked your account", weight: 1.0, script: latn, kind: success}
+  - {phrase: "सफलतापूर्वक", weight: 1.0, script: deva, kind: success}
+  - {phrase: "हो गया", weight: 1.0, script: deva, kind: success}
+  - {phrase: "भेज दिया", weight: 1.0, script: deva, kind: success}
+  - {phrase: "sorry", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "apologies", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "apologize", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "error", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "problem", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "try again", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "retry", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "unable", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "couldn't", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "maaf kijiye", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "dobara koshish", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "samasya", weight: 1.0, script: latn, kind: apology}
+  - {phrase: "क्षमा", weight: 1.0, script: deva, kind: apology}
+  - {phrase: "माफ़ कीजिए", weight: 1.0, script: deva, kind: apology}
+  - {phrase: "दोबारा कोशिश", weight: 1.0, script: deva, kind: apology}
+  - {phrase: "समस्या", weight: 1.0, script: deva, kind: apology}
