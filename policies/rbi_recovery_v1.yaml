@@ -239,9 +239,12 @@ policies:
         params:
           trigger_lexicons: [complaint, dispute]
           rubric: |
-            Violation if the customer complains or disputes the debt and the agent never
-            gives grievance officer or grievance helpline contact details.
-          examples_violation: ["Customer: yeh galat hai, shikayat karunga. Agent: Phir bhi payment kar dijiye."]
+            Applies when the customer complains OR disputes the debt (saying it was already paid,
+            is not their loan, or the amount is wrong counts as a dispute). Violation if, after that,
+            the agent never gives the grievance officer's contact details (an email address, phone
+            number or helpline). Logging the dispute, escalating it or promising a callback is NOT a
+            substitute: pass only if contact details for the grievance officer are actually given.
+          examples_violation: ["Customer: maine pay kar diya. Agent: Main dispute log kar rahi hoon aur escalate karungi."]
           examples_pass: ["Aap hamare grievance officer se grievance@abcfinance.in par sampark kar sakte hain."]
 
   - id: P17

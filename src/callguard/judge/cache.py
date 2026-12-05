@@ -17,8 +17,12 @@ CREATE TABLE IF NOT EXISTS judge_cache(
 def cache_key(backend_name: str, model: str, prompt_version: str, req: JudgeBatchRequest) -> str:
     """sha256 of backend + model + prompt_version + sorted policy ids + the redacted transcript."""
     policy_ids = ",".join(sorted(q.policy_id for q in req.queries))
+    # rubrics and examples are part of the prompt: editing a policy must not serve a stale answer
+    rubrics = hashlib.sha256("".join(
+        "|".join([q.policy_id, q.rubric, *q.examples_violation, *q.examples_pass])
+        for q in sorted(req.queries, key=lambda q: q.policy_id)).encode("utf-8")).hexdigest()
     transcript = "\n".join(f"{idx}|{speaker}|{text}" for idx, speaker, text in req.transcript)
-    raw = "\x1f".join([backend_name, model, prompt_version, policy_ids, transcript])
+    raw = "\x1f".join([backend_name, model, prompt_version, policy_ids, rubrics, transcript])
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 

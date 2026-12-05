@@ -244,3 +244,14 @@ def test_prompt_spells_out_the_exact_json_shape() -> None:
     for key in ('"verdicts"', '"policy_id"', '"outcome"', '"confidence"', '"evidence"', '"turn_idx"', '"quote"', '"rationale"'):
         assert key in user
     assert user.index("Output format") < user.index("<transcript-")
+
+
+def test_cache_key_changes_when_a_rubric_changes() -> None:
+    """Editing a policy's rubric or examples invalidates cached answers for requests that include it."""
+    a = req()
+    b = req()
+    b.queries[0].rubric = "a different rubric"
+    c = req()
+    c.queries[0].examples_pass = ["new example"]
+    keys = {cache_key("x", "m", "1", r) for r in (a, b, c)}
+    assert len(keys) == 3 and cache_key("x", "m", "1", a) == cache_key("x", "m", "1", req())
