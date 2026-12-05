@@ -20,7 +20,7 @@ def _openai(s: JudgeSettings) -> JudgeBackend:
         raise ValueError("JUDGE_BACKEND=openai_compat needs JUDGE_BASE_URL and JUDGE_MODEL")
     if s.api_key and not clean_key(s.api_key):
         raise ValueError("JUDGE_API_KEY is still the placeholder: edit the .env file")
-    return OpenAICompatBackend(s.base_url, s.model, clean_key(s.api_key))
+    return OpenAICompatBackend(s.base_url, s.model, clean_key(s.api_key), max_rpm=s.max_rpm)
 
 
 def _anthropic(s: JudgeSettings) -> JudgeBackend:

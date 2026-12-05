@@ -33,9 +33,16 @@ def backend(handler: Any) -> OpenAICompatBackend:
 
 
 @pytest.fixture(autouse=True)
-def fast_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No real sleeping in retry tests."""
+def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """No real sleeping in retry tests; the requested sleeps are recorded."""
     monkeypatch.setattr(openai_compat, "BASE_BACKOFF_S", 0.0)
+    recorded: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        recorded.append(seconds)
+
+    monkeypatch.setattr(openai_compat.asyncio, "sleep", fake_sleep)
+    return recorded
 
 
 def test_openai_request_shape_and_parse() -> None:
@@ -91,8 +98,8 @@ def test_second_parse_failure_is_unverified_through_the_validator() -> None:
     assert out[0].outcome == Outcome.UNVERIFIED and out[0].rationale == "judge_error:parse_error"
 
 
-def test_rate_limit_retries_then_fails_closed() -> None:
-    """429 is retried three times with backoff, then http_error."""
+def test_rate_limit_retries_then_fails_closed(sleeps: list[float]) -> None:
+    """A 429 that never clears is retried six times (waiting between), then fails closed as rate_limited."""
     calls = []
 
     def handler(r: httpx.Request) -> httpx.Response:
@@ -100,7 +107,52 @@ def test_rate_limit_retries_then_fails_closed() -> None:
         return httpx.Response(429, text="slow down")
 
     out = asyncio.run(judge_and_validate(backend(handler), REQ, {p.id: p for p in PACK.policies}))
-    assert len(calls) == 3 and out[0].outcome == Outcome.UNVERIFIED and out[0].rationale == "judge_error:http_error"
+    assert len(calls) == 6 and len(sleeps) == 5
+    assert out[0].outcome == Outcome.UNVERIFIED and out[0].rationale == "judge_error:rate_limited"
+
+
+def test_rate_limit_waits_as_long_as_the_server_asks(sleeps: list[float]) -> None:
+    """'Please retry in 34.1s' is honoured (plus a second and jitter), then the request succeeds."""
+    n = []
+
+    def handler(r: httpx.Request) -> httpx.Response:
+        n.append(1)
+        if len(n) == 1:
+            return httpx.Response(429, text="Quota exceeded per minute. Please retry in 34.1s.")
+        return chat(json.dumps(GOOD))
+
+    assert asyncio.run(backend(handler).judge(REQ)).verdicts
+    assert len(sleeps) == 1 and 35.0 <= sleeps[0] <= 36.2
+    h = httpx.Response(429, headers={"retry-after": "7"}, text="x")
+    assert 8.0 <= openai_compat.rate_limit_wait(h.text, h.headers["retry-after"], 0) <= 9.1
+    assert openai_compat.rate_limit_wait("no hint", None, 1) >= 8.0  # exponential fallback
+    assert openai_compat.rate_limit_wait("retry in 500s", None, 0) <= openai_compat.MAX_RATE_LIMIT_WAIT_S + 1
+
+
+def test_daily_quota_is_not_retried() -> None:
+    """A per-day quota will not clear within the run: fail at once with a clear tag."""
+    calls = []
+
+    def handler(r: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(429, text="Quota exceeded for metric ..._requests_per_day, limit: 20")
+
+    out = asyncio.run(judge_and_validate(backend(handler), REQ, {p.id: p for p in PACK.policies}))
+    assert len(calls) == 1 and out[0].rationale == "judge_error:quota_exhausted"
+
+
+def test_requests_are_paced_to_the_configured_rpm(sleeps: list[float]) -> None:
+    """With max_rpm=60 request starts are at least one second apart."""
+    client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: chat(json.dumps(GOOD))))
+    b = OpenAICompatBackend("http://llm.test/v1", "m1", "k", client=client, max_rpm=60)
+
+    async def three() -> None:
+        for _ in range(3):
+            await b.judge(REQ)
+
+    asyncio.run(three())
+    assert len(sleeps) == 2 and sleeps[0] >= 0.9 and sleeps[1] >= 1.9  # no real time passes, so waits accumulate
+    assert OpenAICompatBackend("http://x", "m")._interval == 0.0
 
 
 def test_transient_error_then_success() -> None:

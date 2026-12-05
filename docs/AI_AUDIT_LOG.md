@@ -75,3 +75,8 @@ Entries record real flawed AI output found while building, how it was found, and
 - **Produced:** the prompt only said "reply with {"verdicts": [...]}"; every test used fake backends that already knew the schema.
 - **Found by:** the first real call to Gemini (`gemini-3.5-flash-lite`) returned valid JSON with `verdict` and a plain-string `evidence`, so validation failed closed to `UNVERIFIED` (parse_error).
 - **Fix:** an explicit output-format block in the prompt, prompt version bumped to 2 (it is part of the idempotency and cache keys), regression test. A second slip, the format constant defined but never inserted into the prompt, was caught by the prompt token count (139) before it cost anything.
+
+## 2026-12-05: the judge backend gave up on rate limits after 1.5 seconds (Claude Code)
+- **Produced:** retries were three attempts with sub-second backoff and no pacing; fine against mocks, useless against a real provider.
+- **Found by:** the first full real-judge audit (Gemini free tier, 15 requests/minute): 942 judge errors, so most calls became UNVERIFIED and precision collapsed (fail-closed working as designed, but on avoidable transport errors).
+- **Fix:** `JUDGE_MAX_RPM` pacing, 429 handling that honours the server's "retry in Ns" hint (up to six attempts), a daily quota fails at once as `quota_exhausted`, longer timeout; four new tests.
