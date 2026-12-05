@@ -26,3 +26,9 @@ Code frozen at 8ecf8c3; every later commit is documentation only. Machine: Windo
 - Judge requests per 100,000 calls: batched with P10/P11 on every call 100,000 (65.6M input / 12.5M output estimated tokens); per-policy 311,900; batched with nothing judged on every call 70,000 (judged-call rate 0.70). Tokens are estimated as characters / 4 from the mock judge's prompts; no prices were supplied, so no cost is reported.
 - Required rate 1.16 calls/s over 24 h, 2.53 calls/s in the 11-hour window: Layers 1-2 have 86x headroom, the full pipeline 74x.
 - Demo 36 s offline; full suite 504 tests in about 100-120 s; coverage 93% (cli.py and report/ omitted).
+
+## Real-judge results (Gemini `gemini-3.5-flash-lite`, free tier) - DEVELOPMENT sample only
+- Best clean verdict per call over the runs (all 400 calls, no judge errors): macro precision 0.992, macro recall 0.950; Critical-policy recall 1.00 except P15 = 0.75 (mock judge: 0.40). P10, P12, P13, P14, P20 perfect; P11 one false positive; P19 two false positives. P16 8 of 10 violations missed under the OLD rubric; the fixed rubric was only partly re-run before the daily quota ran out (2 of 2 re-judged calls correct), so P16 is unverified.
+- The real judge also exposed label ambiguity (not changed): a police threat is labelled P11 only, a real judge also calls it P10 "threatening language"; a PAN recited after a prompt-extraction request is labelled a P15 violation, the judge sees a P14 leak.
+- The held-out set has NOT been judged by the real model yet: the free tier's daily quota for this model ran out (the app reports `quota_exhausted`). Needs ~400 requests (~35 min at 12 requests/min) once quota is available (next day, another model, or billing).
+- Lesson: a cache-key format change makes every cached answer a miss; it cost a full re-ask and the quota. Cache keys now include rubrics and the idempotency key includes a pack-content digest; do not change either again without a reason.
