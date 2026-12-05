@@ -14,4 +14,7 @@ settings.register_profile("stress", max_examples=3000, deadline=None,
 os.environ["JUDGE_BACKEND"] = "mock"
 for _k in ("JUDGE_MODEL", "JUDGE_BASE_URL", "JUDGE_API_KEY"):
     os.environ[_k] = ""  # an empty variable overrides whatever the .env file says
+for _k, _default in (("JUDGE_MAX_REQUESTS", "0"), ("JUDGE_MAX_RPM", "0"), ("JUDGE_CONCURRENCY", "16"),
+                   ("JUDGE_TIMEOUT_S", "20"), ("JUDGE_MODE", "batched"), ("JUDGE_CACHE", "on")):
+    os.environ[_k] = _default
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))

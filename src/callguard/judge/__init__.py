@@ -8,6 +8,7 @@ from pathlib import Path
 from callguard.config import JudgeSettings, clean_key
 from callguard.judge.anthropic_backend import AnthropicBackend
 from callguard.judge.base import JudgeBackend
+from callguard.judge.budget import BudgetedJudge
 from callguard.judge.cache import CachedJudgeBackend, JudgeCache
 from callguard.judge.mock import MockJudge
 from callguard.judge.openai_compat import OpenAICompatBackend
@@ -53,6 +54,8 @@ def build_backend(settings: JudgeSettings, cache_path: str | Path = "out/judge_c
     if settings.backend not in REGISTRY:
         raise ValueError(f"unknown JUDGE_BACKEND {settings.backend!r}; known: {sorted(REGISTRY)}")
     backend = REGISTRY[settings.backend](settings)
+    if settings.backend != "mock" and settings.max_requests > 0:
+        backend = BudgetedJudge(backend, settings.max_requests)
     if settings.backend == "mock" or settings.cache.lower() == "off":
         return backend
     return CachedJudgeBackend(backend, JudgeCache(cache_path))

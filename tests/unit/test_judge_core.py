@@ -255,3 +255,30 @@ def test_cache_key_changes_when_a_rubric_changes() -> None:
     c.queries[0].examples_pass = ["new example"]
     keys = {cache_key("x", "m", "1", r) for r in (a, b, c)}
     assert len(keys) == 3 and cache_key("x", "m", "1", a) == cache_key("x", "m", "1", req())
+
+
+def test_budget_caps_real_requests_but_cache_hits_are_free(tmp_path: Path) -> None:
+    """After max_requests real calls the backend fails closed; a cache wrapped around it still answers repeats."""
+    from callguard.judge.budget import BudgetedJudge
+
+    inner = Canned([verdict()])
+    budget = BudgetedJudge(inner, 2)
+    cached = CachedJudgeBackend(budget, JudgeCache(tmp_path / "c.db"))
+    r1, r2, r3 = req(n_turns=3), req(n_turns=4), req(n_turns=5)
+    for r in (r1, r2):
+        asyncio.run(cached.judge(r))
+    asyncio.run(cached.judge(r1))  # served from the cache: costs nothing
+    assert inner.calls == 2 and budget.used == 2
+    out = run(cached, r3)[0]  # a new request: over budget -> UNVERIFIED, never PASS
+    assert out.outcome == Outcome.UNVERIFIED and out.rationale == "judge_error:budget_exhausted"
+    assert inner.calls == 2
+
+
+def test_factory_applies_the_budget_only_to_real_backends(tmp_path: Path) -> None:
+    """JUDGE_MAX_REQUESTS wraps real providers (inside the cache) and never the mock."""
+    from callguard.judge.budget import BudgetedJudge
+
+    cfg = JudgeSettings(backend="openai_compat", base_url="http://x/v1", model="m", max_requests=5, cache="off")
+    assert isinstance(build_backend(cfg), BudgetedJudge)
+    assert isinstance(build_backend(JudgeSettings(backend="mock", max_requests=5)), MockJudge)
+    assert isinstance(build_backend(cfg.model_copy(update={"max_requests": 0})), type(build_backend(cfg.model_copy(update={"max_requests": 0}))))

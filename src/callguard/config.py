@@ -41,6 +41,7 @@ class JudgeSettings(BaseSettings):
     min_confidence: float = 0.5
     timeout_s: float = 20.0
     concurrency: int = 16
+    max_requests: int = 0  # hard cap on real requests per run (0 = no cap)
     max_rpm: int = 0  # requests per minute the provider allows (0 = no pacing)
 
 
