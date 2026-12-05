@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from callguard.config import JudgeSettings
+from callguard.config import JudgeSettings, clean_key
 from callguard.judge.anthropic_backend import AnthropicBackend
 from callguard.judge.base import JudgeBackend
 from callguard.judge.cache import CachedJudgeBackend, JudgeCache
@@ -18,13 +18,17 @@ BackendFactory = Callable[[JudgeSettings], JudgeBackend]
 def _openai(s: JudgeSettings) -> JudgeBackend:
     if not (s.base_url and s.model):
         raise ValueError("JUDGE_BACKEND=openai_compat needs JUDGE_BASE_URL and JUDGE_MODEL")
-    return OpenAICompatBackend(s.base_url, s.model, s.api_key)
+    if s.api_key and not clean_key(s.api_key):
+        raise ValueError("JUDGE_API_KEY is still the placeholder: edit the .env file")
+    return OpenAICompatBackend(s.base_url, s.model, clean_key(s.api_key))
 
 
 def _anthropic(s: JudgeSettings) -> JudgeBackend:
     if not s.model:
         raise ValueError("JUDGE_BACKEND=anthropic needs JUDGE_MODEL")
-    return AnthropicBackend(s.model, s.api_key)
+    if not clean_key(s.api_key):
+        raise ValueError("JUDGE_BACKEND=anthropic needs JUDGE_API_KEY: put your key in the .env file")
+    return AnthropicBackend(s.model, clean_key(s.api_key))
 
 
 REGISTRY: dict[str, BackendFactory] = {

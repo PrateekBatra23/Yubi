@@ -10,4 +10,8 @@ settings.register_profile("ci", max_examples=200, derandomize=True, deadline=Non
                           suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large])
 settings.register_profile("stress", max_examples=3000, deadline=None,
                           suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large])
+# Tests never call a real LLM, whatever the developer's .env says (environment variables win over .env).
+os.environ["JUDGE_BACKEND"] = "mock"
+for _k in ("JUDGE_MODEL", "JUDGE_BASE_URL", "JUDGE_API_KEY"):
+    os.environ[_k] = ""  # an empty variable overrides whatever the .env file says
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))

@@ -27,7 +27,9 @@ def get_settings() -> Settings:
 class JudgeSettings(BaseSettings):
     """Layer 3 settings from the JUDGE_* environment variables (see ``.env.example``)."""
 
-    model_config = SettingsConfigDict(env_prefix="JUDGE_", extra="ignore")
+    # The process environment wins over the project's .env file; init arguments win over both.
+    model_config = SettingsConfigDict(env_prefix="JUDGE_", extra="ignore", env_file=ROOT / ".env",
+                                      env_file_encoding="utf-8")
 
     backend: str = "mock"
     model: str | None = None
@@ -39,6 +41,16 @@ class JudgeSettings(BaseSettings):
     min_confidence: float = 0.5
     timeout_s: float = 20.0
     concurrency: int = 16
+
+
+PLACEHOLDER_KEY = "PUT-YOUR-KEY-HERE"
+
+
+def clean_key(key: str | None) -> str | None:
+    """The API key, or None when it is empty or still the placeholder from ``.env``."""
+    if not key or key.strip() in ("", PLACEHOLDER_KEY):
+        return None
+    return key.strip()
 
 
 def get_judge_settings() -> JudgeSettings:

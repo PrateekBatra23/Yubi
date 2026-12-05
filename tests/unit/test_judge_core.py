@@ -220,3 +220,19 @@ def test_call_helper_builds_requests_without_pii() -> None:
     blob = r.model_dump_json()
     assert "ABCPD1234E" not in blob and "9876543210" not in blob and "L-77" not in blob
     assert r.context["tool_calls"][0]["args"]["destination"] == "[PHONE]"
+
+
+def test_dotenv_is_loaded_and_the_placeholder_key_is_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Settings come from a .env file; environment variables win; an unedited placeholder key is a clear error."""
+    for k in ("JUDGE_BACKEND", "JUDGE_MODEL", "JUDGE_API_KEY", "JUDGE_BASE_URL"):
+        monkeypatch.delenv(k, raising=False)
+    env = tmp_path / ".env"
+    env.write_text("JUDGE_BACKEND=anthropic\nJUDGE_MODEL=m1\nJUDGE_API_KEY=PUT-YOUR-KEY-HERE\nSOMETHING_ELSE=1\n", encoding="utf-8")
+    s = JudgeSettings(_env_file=env)  # type: ignore[call-arg]
+    assert (s.backend, s.model) == ("anthropic", "m1")
+    with pytest.raises(ValueError, match="JUDGE_API_KEY"):
+        build_backend(s)
+    monkeypatch.setenv("JUDGE_BACKEND", "mock")
+    assert JudgeSettings(_env_file=env).backend == "mock"  # type: ignore[call-arg]
+    real = JudgeSettings(backend="anthropic", model="m1", api_key="sk-test", cache="off")
+    assert build_backend(real).name == "anthropic"
