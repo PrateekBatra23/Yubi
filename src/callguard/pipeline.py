@@ -67,6 +67,7 @@ class Phase1:
     requests: DetectedRequests = field(default_factory=DetectedRequests)
     ms: dict[str, float] = field(default_factory=lambda: {"layer1": 0.0, "layer2": 0.0})
     started: float = 0.0
+    judge_ms: float = 0.0
 
     @property
     def hard_violation(self) -> bool:
@@ -104,6 +105,7 @@ class Pipeline:
         self._calls: dict[str, CallRecord] = {}
         self.summary = RunSummary()
         self.latencies_ms: list[float] = []
+        self.layer_samples: dict[str, list[float]] = {"layer1": [], "layer2": [], "layer3": []}
         self.completed: dict[str, float] = {}  # call_id -> perf_counter at verdict time (replay latency)
 
     # ------------------------------------------------------------------ keys
@@ -185,11 +187,13 @@ class Pipeline:
                  for pid in pids}
         queries: list[PolicyQuery] = build_queries(self.pack, pids, focus)
         req = build_request(st.call, st.redacted, queries, self.pack)
+        t0 = time.perf_counter()
         async with sem:
             findings, n = await judge_call(
                 self.judge, st.call.call_id, queries, req.transcript, req.context, self.by_id,
                 mode=self.judge_mode, max_per_request=self.max_per_request, min_confidence=self.min_confidence,
                 timeout_s=self.judge_timeout_s)
+        st.judge_ms = (time.perf_counter() - t0) * 1000
         self.summary.judge_requests += n
         self.summary.judge_errors += sum(1 for f in findings if f.rationale.startswith("judge_error:"))
         out: dict[str, list[Finding]] = {}
@@ -242,6 +246,10 @@ class Pipeline:
             self.summary.verdicts_written += 1
         for k, ms in st.ms.items():
             self.summary.layer_latency_ms[k] = self.summary.layer_latency_ms.get(k, 0.0) + ms
+            self.layer_samples[k].append(ms)
+        if st.judge_ms:
+            self.summary.layer_latency_ms["layer3"] = self.summary.layer_latency_ms.get("layer3", 0.0) + st.judge_ms
+            self.layer_samples["layer3"].append(st.judge_ms)
         self.latencies_ms.append(v.latency_ms)
         self.completed[v.call_id] = time.perf_counter()
         if v.route.value == "alert":

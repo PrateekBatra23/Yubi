@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 from callguard.config import JudgeSettings
+from callguard.ingest.loader import LoadResult, load_records, write_report
 from callguard.judge import build_backend
-from callguard.models import CallVerdict, PolicyPack, Route, Severity
+from callguard.models import CallVerdict, PolicyPack, Route, RunSummary, Severity
 from callguard.pipeline import Pipeline
 from callguard.sampling import StratifiedSampler
-from callguard.sinks import AlertSink, SQLiteVerdictSink
+from callguard.sinks import AlertSink, SQLiteVerdictSink, write_outputs
 from callguard.state.sqlite_store import SQLiteStateStore
 
 
@@ -42,6 +46,26 @@ def self_check(valid_ids: set[str], verdicts: list[CallVerdict]) -> list[str]:
         if crit and v.route not in (Route.HUMAN_REVIEW, Route.ALERT):
             problems.append(f"{v.call_id}: Critical violation routed to {v.route.value}")
     return problems
+
+
+def run_audit(pack: PolicyPack, input_path: str, out: str | Path, js: JudgeSettings, fmt: str = "auto",
+              strict: bool = False, judge: bool = True, policies_path: str = "") -> tuple[RunSummary, list[CallVerdict], LoadResult, list[str]]:
+    """Load, audit and write every output file; returns (summary, verdicts, load result, self-check problems)."""
+    res = load_records(input_path, format=fmt, strict=strict, pack=pack)
+    pipe, store = build_pipeline(pack, out, js, judge_enabled=judge)
+    summary = asyncio.run(pipe.run(res.records))
+    summary.input_records, summary.dead_lettered = res.input_lines, len(res.dead_letters)
+    verdicts = pipe.sink.all_verdicts()
+    write_outputs(out, verdicts, res.dead_letters)
+    write_report(res, out)
+    store.conn.commit()
+    d = Path(out)
+    (d / "summary.json").write_text(summary.model_dump_json(indent=2), encoding="utf-8")
+    meta: dict[str, Any] = {"input": str(input_path), "format": fmt, "policies": policies_path,
+                            "judge_backend": pipe.judge.name if pipe.judge else None}
+    (d / "run_meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    store.close()
+    return summary, verdicts, res, self_check({r.call_id for r in res.records}, verdicts)
 
 
 def fresh_state(out_dir: str | Path) -> None:

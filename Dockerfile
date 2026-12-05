@@ -1,7 +1,7 @@
 FROM python:3.12-slim AS base
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /uvx /bin/
 WORKDIR /app
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy JUDGE_BACKEND=mock PYTHONHASHSEED=0 \
+ENV CALLGUARD_IN_DOCKER=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy JUDGE_BACKEND=mock PYTHONHASHSEED=0 \
     HYPOTHESIS_STORAGE_DIRECTORY=/tmp/hypothesis XDG_CACHE_HOME=/tmp/.cache
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev

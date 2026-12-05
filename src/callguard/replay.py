@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 from callguard.models import CallRecord, RunSummary
-from callguard.pipeline import Pipeline
+from callguard.pipeline import Pipeline, sort_key
 
 
 def percentiles(values_ms: list[float]) -> dict[str, float]:
@@ -23,12 +23,16 @@ def percentiles(values_ms: list[float]) -> dict[str, float]:
     return {"p50": float(p[0]), "p95": float(p[1]), "p99": float(p[2])}
 
 
-async def replay(pipeline: Pipeline, records: list[CallRecord], rate: float) -> tuple[RunSummary, dict[str, Any]]:
+async def replay(pipeline: Pipeline, records: list[CallRecord], rate: float, chronological: bool = False
+                 ) -> tuple[RunSummary, dict[str, Any]]:
     """Deliver ``records`` at ``rate`` calls per second through ``run_stream``.
 
     Arrival is stamped when a call is put on the queue; the verdict time is stamped by the pipeline,
     so queueing behind slow calls is part of the measured latency.
     """
+    if chronological:
+        records = sorted(records, key=sort_key)
+        records = sorted(records, key=lambda r: (r.started_at is None, r.started_at))
     queue: asyncio.Queue[CallRecord | None] = asyncio.Queue()
     arrival: dict[str, float] = {}
 
@@ -55,7 +59,8 @@ async def replay(pipeline: Pipeline, records: list[CallRecord], rate: float) -> 
     lat = [(pipeline.completed[c] - t) * 1000 for c, t in arrival.items() if c in pipeline.completed]
     report = {"calls": len(records), "target_rate_per_s": rate, "wall_s": round(wall, 3),
               "achieved_rate_per_s": round(len(records) / wall, 2) if wall else 0.0,
-              "arrival_to_verdict_ms": percentiles(lat), "late_reruns": summary.late_reruns}
+              "arrival_to_verdict_ms": percentiles(lat), "late_reruns": summary.late_reruns,
+              "order": "chronological" if chronological else "file"}
     return summary, report
 
 

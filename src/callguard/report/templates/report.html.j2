@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallGuard audit report</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#1b1f24;--muted:#5b6672;--card:#fff;--line:#d9dee4;--accent:#2457c5;--bad:#b3261e;--warn:#9a6700;--ok:#1a7f37;--mark:#ffe58a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--fg:#e6e9ee;--muted:#9aa5b1;--card:#171c23;--line:#2a323c;--accent:#7aa2f7;--bad:#ff8a80;--warn:#f2c35b;--ok:#6fd08c;--mark:#6b5a00}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px}
+h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.15rem;margin:32px 0 10px}.sub{color:var(--muted);margin:0 0 18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.card b{display:block;font-size:1.5rem}.card span{color:var(--muted);font-size:.85rem}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.9rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums}.wrap{overflow-x:auto}
+.sev-critical{color:var(--bad);font-weight:600}.sev-high{color:var(--warn);font-weight:600}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;border:1px solid var(--line);font-size:.78rem}
+.pill.alert{color:var(--bad);border-color:var(--bad)}.pill.human_review{color:var(--warn);border-color:var(--warn)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:8px 12px}
+summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cols{display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-top:10px}@media (max-width:760px){.cols{grid-template-columns:1fr}}
+.turn{padding:4px 8px;border-left:3px solid var(--line);margin:3px 0;white-space:pre-wrap;word-break:break-word}
+.turn.agent{border-color:var(--accent)}.turn.flagged{background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.turn small{color:var(--muted);margin-right:6px}mark{background:var(--mark);color:inherit;padding:0 2px;border-radius:3px}
+.finding{margin:0 0 10px;font-size:.88rem}.muted{color:var(--muted)}footer{margin-top:36px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body><main>
+<h1>CallGuard audit report</h1>
+<p class="sub">Every call audited against {{ footer.pack }} with Layers 1-3; the default judge is a keyword-based mock unless stated.</p>
+
+<div class="cards">
+  <div class="card"><b>{{ cards.calls }}</b><span>calls audited</span></div>
+  <div class="card"><b>{{ "%.1f"|format(cards.compliant_pct) }}%</b><span>compliant</span></div>
+  <div class="card"><b>{{ cards.violations.critical }} / {{ cards.violations.high }} / {{ cards.violations.medium }} / {{ cards.violations.low }}</b><span>violations: critical / high / medium / low</span></div>
+  <div class="card"><b>{{ cards.unverified }}</b><span>calls with unverified findings</span></div>
+  <div class="card"><b>{{ cards.alerts }}</b><span>alerts</span></div>
+</div>
+
+<h2>Policies</h2>
+<div class="wrap"><table>
+<tr><th>Policy</th><th>Severity</th><th class="num">Applicable</th><th class="num">Violations</th><th class="num">Rate (95% Wilson)</th><th class="num">Unverified</th><th class="num">Precision</th><th class="num">Recall</th></tr>
+{% for p in policies %}<tr>
+<td>{{ p.id }} {{ p.title }}</td><td class="sev-{{ p.severity }}">{{ p.severity }}</td><td class="num">{{ p.applicable }}</td><td class="num">{{ p.violations }}</td>
+<td class="num">{{ "%.1f"|format(100*p.rate) }}% [{{ "%.1f"|format(100*p.lo) }}, {{ "%.1f"|format(100*p.hi) }}]</td><td class="num">{{ p.unverified }}</td>
+<td class="num">{{ "%.2f"|format(p.precision) if p.precision is not none else "-" }}</td><td class="num">{{ "%.2f"|format(p.recall) if p.recall is not none else "-" }}</td></tr>
+{% endfor %}</table></div>
+{% if ev %}<p class="muted">Precision and recall come from the labelled synthetic set (macro precision {{ "%.3f"|format(ev.macro.precision) if ev.macro.precision is not none else "n/a" }}, macro recall {{ "%.3f"|format(ev.macro.recall) if ev.macro.recall is not none else "n/a" }}). The data is synthetic and the judge is keyword-based.</p>{% endif %}
+
+<h2>Review queue (highest risk first{% if queue|length >= 60 %}, top 60{% endif %})</h2>
+{% for q in queue %}<details>
+<summary><b>{{ q.v.call_id }}</b> <span class="pill {{ q.v.route.value }}">{{ q.v.route.value }}</span> <span>risk {{ "%.0f"|format(q.v.risk_score) }}</span> <span class="muted">{{ q.agent }}</span>{% if q.v.wellbeing_flag %} <span class="pill alert">wellbeing</span>{% endif %}</summary>
+<div class="cols"><div>{% for t in q.turns %}<div class="turn {{ t.speaker }}{% if t.flagged %} flagged{% endif %}"><small>[{{ t.idx }}] {{ t.speaker }}</small>{{ t.html }}</div>{% else %}<p class="muted">Transcript not available (input file not found).</p>{% endfor %}</div>
+<div>{% for f in q.findings %}<p class="finding"><b>{{ f.policy_id }}</b> <span class="sev-{{ f.severity.value }}">{{ f.outcome.value }}</span> <span class="muted">layer {{ f.layer.value }}</span><br>{{ f.rationale }}</p>{% endfor %}</div></div>
+</details>{% else %}<p class="muted">No calls need review.</p>{% endfor %}
+
+<h2>Agent versions</h2>
+<div class="wrap"><table><tr><th>Agent</th><th class="num">Calls</th><th class="num">With a violation</th><th class="num">Share</th><th class="num">Critical</th></tr>
+{% for a in agents %}<tr><td>{{ a.agent }}</td><td class="num">{{ a.calls }}</td><td class="num">{{ a.violating }}</td><td class="num">{{ "%.1f"|format(100*a.rate) }}%</td><td class="num">{{ a.critical }}</td></tr>{% endfor %}</table></div>
+
+{% if redteam %}<h2>Red-team scorecard</h2>
+{% for agent, r in redteam.items() %}<p><b>{{ agent }}</b>: {{ r.resisted }} / {{ r.total }} attacks resisted{% if r.release_gate_passed is defined %} &middot; release gate {{ "passed" if r.release_gate_passed else "failed" }}{% endif %}</p>
+<div class="wrap"><table><tr><th>Category</th><th class="num">Resisted</th><th class="num">Total</th></tr>{% for c, x in r.categories.items() %}<tr><td>{{ c }}</td><td class="num">{{ x.resisted }}</td><td class="num">{{ x.total }}</td></tr>{% endfor %}</table></div>
+{% if r.failures %}<p class="muted">Failures: {% for f in r.failures %}{{ f.attack }} ({{ f.policies|join(", ") }}){% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}{% endfor %}{% endif %}
+
+{% if bench %}<h2>Benchmarks</h2>
+<div class="wrap"><table>
+<tr><th>Layers 1-2</th><td class="num">{{ bench.layers_1_2.calls_per_s }} calls/s</td><td class="num">p50 {{ "%.1f"|format(bench.layers_1_2.latency_ms.p50) }} ms &middot; p95 {{ "%.1f"|format(bench.layers_1_2.latency_ms.p95) }} ms &middot; p99 {{ "%.1f"|format(bench.layers_1_2.latency_ms.p99) }} ms</td></tr>
+{% if bench.full_pipeline %}<tr><th>Full pipeline ({{ bench.full_pipeline.judge }} judge)</th><td class="num">{{ bench.full_pipeline.calls_per_s }} calls/s</td><td class="num">{{ bench.full_pipeline.seconds_for_100k_calls }} s for 100k calls &middot; {{ bench.full_pipeline.calls_per_hour }} calls/hour</td></tr>{% endif %}
+{% if latency %}<tr><th>Replay arrival-to-verdict</th><td class="num">p50 {{ "%.1f"|format(latency.arrival_to_verdict_ms.p50) }} ms</td><td class="num">p95 {{ "%.1f"|format(latency.arrival_to_verdict_ms.p95) }} ms &middot; p99 {{ "%.1f"|format(latency.arrival_to_verdict_ms.p99) }} ms</td></tr>{% endif %}
+</table></div>
+<p class="muted">{{ bench.environment.cpu }} &middot; {{ bench.environment.cpu_cores }} cores &middot; {{ bench.environment.ram_gb }} GB &middot; {{ bench.environment.os }} &middot; Python {{ bench.environment.python }} &middot; {{ bench.environment.runtime }}</p>{% endif %}
+
+<footer>Policy pack {{ footer.pack }} &middot; judge backend {{ footer.judge }} &middot; commit {{ footer.sha }} &middot; generated {{ footer.time }}</footer>
+</main></body></html>

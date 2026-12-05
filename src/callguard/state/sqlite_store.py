@@ -35,6 +35,10 @@ class SQLiteStateStore:
         if str(path) != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(path), check_same_thread=False)
+        if str(path) != ":memory:":
+            # scratch state, recreated by `make run`: WAL + NORMAL avoids an fsync per transaction
+            self.conn.execute("PRAGMA journal_mode=WAL")
+            self.conn.execute("PRAGMA synchronous=NORMAL")
         self.conn.executescript(SCHEMA)
         self.conn.commit()
 

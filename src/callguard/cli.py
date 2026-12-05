@@ -1,6 +1,7 @@
 """CallGuard command line interface."""
 
 import json
+from pathlib import Path
 
 import typer
 
@@ -43,9 +44,27 @@ def _load_pack(path: str):  # type: ignore[no-untyped-def]
 
 
 @app.command()
-def demo() -> None:
-    """Run the end-to-end demo (implemented in later milestones)."""
-    typer.echo("demo: not implemented yet")
+def report(
+    out: str = typer.Option("out", "--out", help="Directory holding verdicts.jsonl and friends."),
+    policies: str = typer.Option("policies/rbi_recovery_v1.yaml", "--policies", help="Policy pack."),
+    input: str = typer.Option(None, "--input", help="Audited input (default: the one recorded in run_meta.json)."),
+) -> None:
+    """Render out/report.html from existing outputs."""
+    from callguard.report.render import render_report
+
+    typer.echo(f"wrote {render_report(out, _load_pack(policies), input)}")
+
+
+@app.command()
+def demo(
+    ctx: typer.Context,
+    out: str = typer.Option("out", "--out", help="Output directory (deleted first)."),
+    policies: str = typer.Option("policies/rbi_recovery_v1.yaml", "--policies", help="Policy pack."),
+) -> None:
+    """The end-to-end demo: audit, eval, external formats, replay, quick bench, red-team, report."""
+    from callguard.demo import run_demo
+
+    raise typer.Exit(run_demo(_load_pack(policies), out, _judge_settings(ctx), policies))
 
 
 @app.command()
@@ -100,27 +119,15 @@ def audit(
     judge: bool = typer.Option(True, "--judge/--no-judge", help="Run Layer 3."),
 ) -> None:
     """Audit a file or directory and write verdicts, the review queue, alerts and the ingest report."""
-    import asyncio
-
-    from callguard.app import build_pipeline, self_check
-    from callguard.ingest.loader import load_records, write_report
-    from callguard.sinks import write_outputs
+    from callguard.app import run_audit
 
     pack = _load_pack(policies)
-    res = load_records(input, format=format, strict=strict, pack=pack)
     try:
-        pipe, store = build_pipeline(pack, out, _judge_settings(ctx), judge_enabled=judge)
+        summary, _, _, problems = run_audit(pack, input, out, _judge_settings(ctx), format, strict, judge, policies)
     except ValueError as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(2) from exc
-    summary = asyncio.run(pipe.run(res.records))
-    summary.input_records, summary.dead_lettered = res.input_lines, len(res.dead_letters)
-    verdicts = pipe.sink.all_verdicts()
-    write_outputs(out, verdicts, res.dead_letters)
-    write_report(res, out)
-    store.conn.commit()
     typer.echo(summary.model_dump_json(indent=2))
-    problems = self_check({r.call_id for r in res.records}, verdicts)
     if problems:
         typer.echo("self-check failed:\n  " + "\n  ".join(problems), err=True)
         raise typer.Exit(3)
@@ -134,6 +141,7 @@ def replay(
     policies: str = typer.Option("policies/rbi_recovery_v1.yaml", "--policies", help="Policy pack."),
     out: str = typer.Option("out", "--out", help="Output directory."),
     limit: int = typer.Option(0, "--limit", help="Replay only the first N records (0 = all)."),
+    chronological: bool = typer.Option(False, "--chronological", help="Deliver in start-time order instead of file order."),
 ) -> None:
     """Feed a file as a live stream and report arrival-to-verdict latency (out/latency.json)."""
     import asyncio
@@ -148,7 +156,7 @@ def replay(
     res = load_records(input, pack=pack)
     records = res.records[:limit] if limit else res.records
     pipe, store = build_pipeline(pack, out, _judge_settings(ctx), streaming=True)
-    summary, report = asyncio.run(run_replay(pipe, records, rate))
+    summary, report = asyncio.run(run_replay(pipe, records, rate, chronological))
     write_latency(report, out)
     write_outputs(out, pipe.sink.all_verdicts(), res.dead_letters)
     store.conn.commit()
@@ -157,20 +165,55 @@ def replay(
 
 @app.command()
 def bench(
-    n: int = typer.Option(2000, "--n", help="Number of synthetic calls."),
+    ctx: typer.Context,
+    n: int = typer.Option(20000, "--n", help="Number of synthetic calls."),
     seed: int = typer.Option(11, "--seed", help="Generator seed."),
     policies: str = typer.Option("policies/rbi_recovery_v1.yaml", "--policies", help="Policy pack."),
     out: str = typer.Option("out", "--out", help="Output directory."),
+    price_in: float = typer.Option(None, "--price-in", help="Judge input price per 1M tokens (no default)."),
+    price_out: float = typer.Option(None, "--price-out", help="Judge output price per 1M tokens (no default)."),
 ) -> None:
-    """Benchmark Layers 1-2 throughput on generated calls (out/bench.json)."""
-    from callguard.bench import environment, layers12_throughput, write_bench
+    """Throughput, latency, memory and judge-cost benchmark on generated calls (out/bench.json)."""
+    from callguard.bench import full_benchmark, write_bench
+    from callguard.judge import build_backend
     from callguard.synth.generator import generate
 
     pack = _load_pack(policies)
     records, _ = generate(n, seed, "A")
-    report = {"environment": environment(pack, "mock", seed), "layers_1_2": layers12_throughput(pack, records)}
+    prices = (price_in, price_out) if price_in is not None and price_out is not None else None
+    report = full_benchmark(pack, records, seed, judge=build_backend(_judge_settings(ctx), Path(out) / "judge_cache.db"), prices=prices)
     write_bench(report, out)
     typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("eval")
+def eval_cmd(
+    verdicts: str = typer.Option("out/verdicts.jsonl", "--verdicts", help="verdicts.jsonl from an audit."),
+    labels: str = typer.Option(..., "--labels", help="labels.jsonl of the SAME input."),
+    policies: str = typer.Option("policies/rbi_recovery_v1.yaml", "--policies", help="Policy pack."),
+    out: str = typer.Option("out", "--out", help="Output directory."),
+) -> None:
+    """Per-policy precision, recall, F1, kappa and Layer 3 rate (out/eval.json)."""
+    from callguard.metrics import LabelMismatchError, evaluate, load_labels, load_verdicts, write_eval
+    from callguard.policy.loader import PolicyError, check_label_coverage
+
+    pack = _load_pack(policies)
+    lab = load_labels(labels)
+    try:
+        check_label_coverage(pack, {pid for row in lab.values() for pid in row})
+        summary_path = Path(verdicts).parent / "summary.json"
+        requests = json.loads(summary_path.read_text()).get("judge_requests") if summary_path.exists() else None
+        report = evaluate(load_verdicts(verdicts), lab, pack, requests)
+    except PolicyError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    except LabelMismatchError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    write_eval(report, out)
+    from callguard.report.console import print_eval
+
+    print_eval(report)
 
 
 @app.command()
