@@ -159,3 +159,13 @@ def test_judge_backend_flag_overrides_environment(tmp_path: Path) -> None:
     src.write_text(calls()[0].model_dump_json() + "\n", encoding="utf-8")
     r = CliRunner().invoke(app, ["--judge-backend", "nope", "audit", "--input", str(src), "--out", str(tmp_path / "o")])
     assert r.exit_code == 2 and "unknown JUDGE_BACKEND" in r.output
+
+
+def test_verdict_latency_is_processing_time_not_batch_queueing(tmp_path: Path) -> None:
+    """latency_ms covers Layers 1-3 work for the call; it does not grow with the number of calls in the batch."""
+    one = [make_call([("a", GOOD), ("c", "Haan")], call_id=f"c{i}", borrower_id=f"b{i}",
+                     started_at="2026-12-01T10:00:00+05:30") for i in range(80)]
+    pipe, vs = run_pipeline(one, tmp_path)
+    lat = sorted(v.latency_ms for v in vs)
+    assert lat[-1] < 500 and lat[len(lat) // 2] < 100  # milliseconds; a batch-wait measure would be seconds
+    assert all(v.latency_ms > 0 for v in vs) and len(pipe.latencies_ms) == 80

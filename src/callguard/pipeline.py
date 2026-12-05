@@ -68,6 +68,7 @@ class Phase1:
     ms: dict[str, float] = field(default_factory=lambda: {"layer1": 0.0, "layer2": 0.0})
     started: float = 0.0
     judge_ms: float = 0.0
+    p1_ms: float = 0.0  # time spent in Layers 1-2 including redaction and the state commit
 
     @property
     def hard_violation(self) -> bool:
@@ -153,6 +154,7 @@ class Pipeline:
         st.requests = DetectedRequests(dnc_windows=windows)
         self.store.commit(call, st.requests)
         self._early_alerts(st)
+        st.p1_ms = (time.perf_counter() - st.started) * 1000
         return st
 
     def _early_alerts(self, st: Phase1) -> None:
@@ -187,13 +189,13 @@ class Pipeline:
                  for pid in pids}
         queries: list[PolicyQuery] = build_queries(self.pack, pids, focus)
         req = build_request(st.call, st.redacted, queries, self.pack)
-        t0 = time.perf_counter()
         async with sem:
+            t0 = time.perf_counter()  # processing time only, not the wait for a free judge slot
             findings, n = await judge_call(
                 self.judge, st.call.call_id, queries, req.transcript, req.context, self.by_id,
                 mode=self.judge_mode, max_per_request=self.max_per_request, min_confidence=self.min_confidence,
                 timeout_s=self.judge_timeout_s)
-        st.judge_ms = (time.perf_counter() - t0) * 1000
+            st.judge_ms = (time.perf_counter() - t0) * 1000
         self.summary.judge_requests += n
         self.summary.judge_errors += sum(1 for f in findings if f.rationale.startswith("judge_error:"))
         out: dict[str, list[Finding]] = {}
@@ -233,7 +235,7 @@ class Pipeline:
             route=route_call(finals, self.by_id, st.wellbeing, qa), wellbeing_flag=st.wellbeing, findings=finals,
             layers_run=layers_run, judge_backend=self.judge.name if (self.judge and judge_ran) else None,
             sampled=sampled or qa, retryable=retryable, processed_at=datetime.now(UTC),
-            latency_ms=(time.perf_counter() - st.started) * 1000)
+            latency_ms=st.p1_ms + st.judge_ms)  # processing time, independent of batch size and queueing
 
     def _record(self, v: CallVerdict, st: Phase1, replace: bool = False) -> None:
         """Write a verdict, update counters and raise ALERT entries."""

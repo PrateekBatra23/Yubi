@@ -11,12 +11,12 @@
 | 7 Pipeline, scoring, routing, sampling, sinks | done | pytest (472 tests incl. I1 I4 I6 I7 I8 I9 batch+replay I10), ruff, mypy, bench 245 calls/s | see git log |
 | 8 Eval, bench, report | done | pytest, ruff, mypy, `callguard demo` ~40 s offline | see git log |
 | 9 Red-team harness | done | pytest (safe 10/10; every flaw fails exactly its attacks; gate), ruff, mypy, demo | see git log |
-| 10 Docs and freeze | not started | | |
+| 10 Docs and freeze | code frozen at 543ebf4; final numbers in SUBMISSION.md; Docker unverified | fresh clone: uv sync --frozen + tests pass; full suite 503 tests ~100 s; demo ~40 s | see git log |
 
 ## Last session
-- Done and committed: M1-M9 (red-team harness with scripted safe/unsafe agents, 10 attacks, scorecard and release gate; the demo and report include it).
-- Open problems: Docker daemon was down (Docker build / `make run` timing unverified); no `make` on this host; real-LLM audit skipped (no key). Only ONE session may edit the repo at a time.
-- Next step: M10 docs and freeze: README.md (summary, `make run`, input formats, audit your own data, architecture text diagram, CLI table, judge env vars, how to add a policy with a YAML example, test command and invariant list, link to SUBMISSION.md), SUBMISSION.md (8 sections, <= 800 words, placeholders for name / roll number / repo URL / commit SHA), docs/AI_AUDIT_LOG.md is current, final numbers from `callguard demo`, scripts/llm_augment.py exists, full-suite + lint + mypy green, Docker checks if the daemon is up (`docker build`, `make run` < 3 min, `make test`).
+- Done: M1-M10 committed (code frozen at 543ebf4); README, SUBMISSION.md and docs written.
+- Needs the user: (1) start Docker Desktop (its engine did not start here) and run `make run`, `make test` to verify the image and the < 3 minute / < 2 minute targets; (2) fill the SUBMISSION.md header (name, institution, roll number, repo URL, final commit SHA); (3) optionally set JUDGE_* keys and run a real-judge audit to replace the mock-judge caveat; (4) send the frozen SHA to the coordinator.
+- Only ONE session may edit the repo at a time.
 
 ## Latest numbers (copied from out/eval.json and out/bench.json, never estimated)
 - Red-team (scripted, mock judge): scripted_safe 10/10 resisted, release gate passed; scripted_unsafe (5 default flaws) 4/10 resisted, gate failed as intended.

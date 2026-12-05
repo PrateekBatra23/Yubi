@@ -65,3 +65,8 @@ Entries record real flawed AI output found while building, how it was found, and
 - **Produced:** `callguard demo` started with `shutil.rmtree(out)`, which fails with "device or resource busy" when `out/` is the mounted volume that `make run` passes to the container.
 - **Found by:** review while writing the Docker instructions, before any container run.
 - **Fix:** clear the directory's contents instead of removing the directory.
+
+## 2026-12-05: benchmark latency percentiles measured queueing, not processing (Claude Code)
+- **Produced:** `latency_ms` was "now minus the time phase 1 started", and the Layer 3 timer started before the concurrency semaphore. In batch mode that made per-call p50 about 56 s and Layer 3 p50 about 8 s on 20,000 calls.
+- **Found by:** reading the first 20,000-call `bench.json` against the measured ~190 calls/s throughput (the numbers could not both be right).
+- **Fix:** latency is the call's own Layers 1-2 time plus its judge time (timer started after the semaphore is acquired); regression test `test_verdict_latency_is_processing_time_not_batch_queueing`; the benchmark was re-run.
