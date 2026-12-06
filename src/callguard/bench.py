@@ -155,12 +155,12 @@ def full_benchmark(pack: PolicyPack, records: list[CallRecord], seed: int, judge
         "judge_requests": pipe.summary.judge_requests, "judge_errors": pipe.summary.judge_errors,
     }
 
-    sample = records[: min(len(records), 300 if quick else 1000)]
+    sample = records[: min(len(records), 150 if quick else 1000)]
     report["judge_cost_model"] = judge_cost(pack, sample, prices)
 
     tracemalloc.start()
     mem_pipe = _pipeline(pack, MockJudge())
-    mem_n = min(len(records), 400 if quick else 2000)
+    mem_n = min(len(records), 200 if quick else 2000)
     asyncio.run(mem_pipe.run(records[:mem_n]))
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()

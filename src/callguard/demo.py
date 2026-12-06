@@ -30,7 +30,7 @@ HELDOUT = Path("data/heldout")
 EXTERNAL = Path("data/external_examples")
 REPLAY_CALLS = 200
 REPLAY_RATE = 100.0
-BENCH_CALLS = int(os.environ.get("CALLGUARD_DEMO_BENCH_CALLS", "2000"))  # tests shrink it; the demo uses 2000
+BENCH_CALLS = int(os.environ.get("CALLGUARD_DEMO_BENCH_CALLS", "200"))  # the full benchmark is `callguard bench`; the demo only needs a quick one
 BENCH_SEED = 11
 
 
