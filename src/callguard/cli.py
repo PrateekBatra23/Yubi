@@ -71,7 +71,7 @@ def demo(
 def generate(
     n: int = typer.Option(400, "--n", help="Number of calls."),
     seed: int = typer.Option(7, "--seed", help="Random seed."),
-    bank: str = typer.Option("A", "--bank", help="Phrase bank: A or B."),
+    bank: str = typer.Option("A", "--bank", help="Phrase bank: A, B or C (C: out-of-sample paraphrase)."),
     out: str = typer.Option("data/sample", "--out", help="Output directory."),
     violation_rate: float = typer.Option(0.35, "--violation-rate", help="Share of calls with injected faults."),
 ) -> None:
@@ -81,7 +81,7 @@ def generate(
     from callguard.synth.generator import generate as gen
     from callguard.synth.generator import write_dataset
 
-    records, labels = gen(n, seed, cast(Literal["A", "B"], bank.upper()), violation_rate)
+    records, labels = gen(n, seed, cast(Literal["A", "B", "C"], bank.upper()), violation_rate)
     write_dataset(records, labels, out)
     typer.echo(f"wrote {len(records)} calls to {out}")
 

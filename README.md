@@ -20,12 +20,14 @@ make run
 ```
 
 This builds the Docker image and runs `callguard demo` with the keyword-based **mock judge**: no API key
-and no network access are needed to run it (only the image build downloads dependencies). The demo
-(about 40 seconds on a laptop) audits the 400 held-out synthetic calls, evaluates the verdicts against
-their labels, audits three files in other input formats, replays 200 calls as a live stream, runs a quick
-benchmark, scores a safe and an unsafe scripted agent in the red-team harness, and writes everything to
-`out/`: `report.html` (open it offline), `verdicts.jsonl`, `review_queue.jsonl`, `alerts.jsonl`,
-`eval.json`, `bench.json`, `latency.json`, `redteam.json`, `dead_letter.jsonl`, `ingest_report.json`.
+and no network access are needed to run it (only the image build downloads dependencies, from the committed
+`uv.lock` with `uv sync --frozen`). Measured on a 7.4 GB Windows laptop with Docker Desktop: cold build 66 s plus
+demo 71 s, about 2 min 15 s in total against the 3-minute limit. The demo audits the 400 held-out synthetic calls,
+evaluates the verdicts against their labels, audits three files in other input formats, replays a stream, runs a
+quick benchmark (200 calls), scores a safe and an unsafe scripted agent in the red-team harness, and writes
+everything to `out/`: `report.html` (open it offline), `verdicts.jsonl`, `review_queue.jsonl`, `alerts.jsonl`,
+`eval.json`, `bench.json`, `latency.json`, `redteam.json`, `dead_letter.jsonl`, `ingest_report.json`. The full
+100,000-call benchmark is a separate command: `callguard bench --n 100000`.
 
 Without Docker: `uv sync --frozen && uv run callguard demo` (`make local-run`).
 

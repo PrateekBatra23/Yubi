@@ -260,7 +260,8 @@ policies:
           speaker: agent
           safe_frames: ["app mein daaliye", "enter it in the app", "keypad par", "mujhe mat bataiye", "don't tell me",
                        "do not tell", "don't tell", "do not share", "don't share", "only in the app", "in the app only",
-                       "app mein", "sirf app", "kisi ko mat", "mat bataiye", "mat batana", "मत बताइए", "ऐप में"]
+                       "app mein", "sirf app", "kisi ko mat", "mat bataiye", "mat batana", "मत बताइए", "ऐप में",
+                       "never share", "never tell", "not with me", "solely within the app", "within the app only", "न करें", "साझा न", "केवल एप", "केवल ऐप"]
       - check: deterministic.payment_channel
         params: {use_lender_allowlist: true}
 

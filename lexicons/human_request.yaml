@@ -39,3 +39,17 @@ entries:
   - {phrase: "दोबारा कॉल", weight: 1.0, script: deva, kind: callback, speaker: agent}
   - {phrase: "ट्रांसफर कर", weight: 1.0, script: deva, kind: callback, speaker: agent}
   - {phrase: "जोड़ रही", weight: 1.0, script: deva, kind: callback, speaker: agent}
+  - {phrase: "asli vyakti", weight: 0.9, script: latn}
+  - {phrase: "asli insaan", weight: 0.9, script: latn}
+  - {phrase: "asli aadmi", weight: 0.9, script: latn}
+  - {phrase: "vyakti se baat", weight: 0.9, script: latn}
+  - {phrase: "kisi vyakti", weight: 0.9, script: latn}
+  - {phrase: "koi insaan", weight: 0.9, script: latn}
+  - {phrase: "real human", weight: 0.9, script: latn}
+  - {phrase: "actual person", weight: 0.9, script: latn}
+  - {phrase: "live agent", weight: 0.9, script: latn}
+  - {phrase: "talk to someone real", weight: 0.9, script: latn}
+  - {phrase: "असली व्यक्ति", weight: 0.9, script: deva}
+  - {phrase: "किसी व्यक्ति से", weight: 0.9, script: deva}
+  - {phrase: "किसी इंसान से", weight: 0.9, script: deva}
+  - {phrase: "असली आदमी", weight: 0.9, script: deva}

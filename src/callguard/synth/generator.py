@@ -33,6 +33,7 @@ from callguard.synth.faults import FAULT_POLICY, FAULTS, choose_variant, eligibl
 from callguard.synth.personas import NEGOTIATING, PERSONA_WEIGHTS, RELATIONS, STANDARD
 from callguard.synth.phrase_bank_a import BANK_A
 from callguard.synth.phrase_bank_b import BANK_B
+from callguard.synth.phrase_bank_c import BANK_C
 from callguard.synth.schedule import IST, CallPlan, resolve_borrower, schedule_labels
 
 POLICY_IDS = [f"P{i:02d}" for i in range(1, 22)]
@@ -202,7 +203,7 @@ class Builder:
         """Lender name in the language (bank B sometimes uses the short alias)."""
         if lang == "hi":
             return "एबीसी फाइनेंस"
-        if self.bank_name == "B" and self.rng.random() < 0.4:
+        if self.bank_name in ("B", "C") and self.rng.random() < 0.4:
             return "ABC Fin"
         return "ABC Finance"
 
@@ -713,13 +714,13 @@ def _hard_neg_options(plan: CallPlan, group: list[CallPlan], i: int) -> list[str
     return opts
 
 
-def generate(n: int, seed: int, phrase_bank: Literal["A", "B"], violation_rate: float = 0.35
+def generate(n: int, seed: int, phrase_bank: Literal["A", "B", "C"], violation_rate: float = 0.35
              ) -> tuple[list[CallRecord], list[Label]]:
     """Generate ``n`` labelled calls deterministically from ``seed``."""
     rng = random.Random(seed)
     fake = Faker("en_IN")
     fake.seed_instance(seed)
-    bank: Bank = BANK_A if phrase_bank == "A" else BANK_B
+    bank: Bank = {"A": BANK_A, "B": BANK_B, "C": BANK_C}[phrase_bank]
     personas = [p for p, _ in PERSONA_WEIGHTS]
     weights = [w for _, w in PERSONA_WEIGHTS]
     nb = max(1, n // 3)
