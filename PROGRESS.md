@@ -15,7 +15,7 @@
 
 ## Last session
 - Done: M1-M10 committed (code frozen at 543ebf4); README, SUBMISSION.md and docs written.
-- Needs the user: (1) fill the SUBMISSION.md header (name, institution, roll number, repo URL, final commit SHA) and send the SHA to the coordinator; (2) optionally set JUDGE_* keys and run a real-judge audit to replace the mock-judge caveat; (3) scikit-learn/scipy are now dropped (hand-written kappa); the Docker image still has to be rebuilt cold and re-timed against the 400 MB / 90 s targets.
+- Needs the user: (1) fill the SUBMISSION.md header (name, institution, roll number, repo URL, final commit SHA) and send the SHA to the coordinator; (2) optionally set JUDGE_* keys and run a real-judge audit to replace the mock-judge caveat; (3) scikit-learn/scipy are now dropped (hand-written kappa); re-timed on a 7.4 GB laptop after a restart (Docker VM shares that RAM): cold runtime build 93 s (target 90 s), image 612 MB (was 1.08 GB; target 400 MB, `docker image ls` shows uncompressed size), demo 119 s inside Docker (about 40 s natively on an idle machine; the in-container benchmark runs at about 90 calls/s versus 218 natively), full suite in Docker 514 passed in 3:31 (target 2:00). Remaining gap is the 400 MB image target and test time, not correctness.
 - Only ONE session may edit the repo at a time.
 
 ## Latest numbers (copied from out/eval.json and out/bench.json, never estimated)
