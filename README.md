@@ -1,17 +1,14 @@
 # CallGuard — voice agent safety and invariant verification
 
-CallGuard audits every call made by autonomous loan-collection voice agents against a versioned
-policy catalogue (21 policies from RBI, TRAI, DPDP and FREE-AI sources plus lender and AI-safety
-rules), emits one evidence-backed verdict per call with a risk score and a routing decision, and
+> **Reviewers:** the submission write-up is in [SUBMISSION.md](SUBMISSION.md) (problem, architecture diagram, invariants, benchmarks).
+
+CallGuard is an audit and validation framework for autonomous voice agents. Its reference use case is outbound
+loan-collection agents: it audits every call against a versioned policy catalogue (21 policies from RBI, TRAI,
+DPDP and FREE-AI sources plus lender and AI-safety rules), emits one evidence-backed verdict per call with a risk score and a routing decision, and
 proves its own guarantees with automated invariant tests. It targets Yubi Engineering Campus
 Challenge Problem 4 at 100,000 calls per day. The lender is responsible for anything that calls
 borrowers on its behalf, so CallGuard holds its AI agent to the standard that RBI's recovery-conduct
-directions set for a human employee or recovery agent (the directions do not mention AI; this is
-applied by analogy).
-
-See [SUBMISSION.md](SUBMISSION.md) for the submission write-up and [docs/SPEC.md](docs/SPEC.md) for the
-build specification. Implementation choices the spec leaves open are in [docs/DECISIONS.md](docs/DECISIONS.md);
-flawed AI output found while building is in [docs/AI_AUDIT_LOG.md](docs/AI_AUDIT_LOG.md).
+directions set for a human employee or recovery agent (applied to AI agents by analogy).
 
 ## Run it
 
@@ -19,8 +16,8 @@ flawed AI output found while building is in [docs/AI_AUDIT_LOG.md](docs/AI_AUDIT
 make run
 ```
 
-This builds the Docker image and runs `callguard demo` with the keyword-based **mock judge**: no API key
-and no network access are needed to run it (only the image build downloads dependencies, from the committed
+This builds the Docker image and runs `callguard demo` with the keyword-based **mock judge**, so the demo
+runs offline once the image is built (the build installs dependencies from the committed
 `uv.lock` with `uv sync --frozen`). Measured on a 7.4 GB Windows laptop with Docker Desktop: cold build 66 s plus
 demo 71 s, about 2 min 15 s in total against the 3-minute limit. The demo audits the 400 held-out synthetic calls,
 evaluates the verdicts against their labels, audits three files in other input formats, replays a stream, runs a
@@ -56,23 +53,34 @@ Examples are in `data/external_examples/`.
 
 ## How it works
 
+```mermaid
+flowchart TD
+    IN["Call transcripts + metadata<br/>JSONL · JSON · text"] --> ING["Ingest<br/>lenient adapters · dead letters"]
+    ING --> RED["PII redaction<br/>Verhoeff / Luhn validated<br/>only redacted text moves on"]
+    RED --> L1
+    RED --> L2
+
+    subgraph CASCADE["Three-layer cascade"]
+        direction TB
+        L1["Layer 1: deterministic rules<br/>calling window · frequency caps · caller ID<br/>amounts · identity · credentials"]
+        L2["Layer 2: detectors<br/>script-aware lexicons · disclosures<br/>PII leak · dispute · do-not-call"]
+        L3["Layer 3: LLM judge<br/>mock · OpenAI-compatible · Anthropic<br/>batched · injection-resistant prompts"]
+        L2 -- "detector fired or sampled" --> L3
+    end
+
+    ST[("Borrower state store<br/>SQLite")] <--> L1
+    L1 --> AGG
+    L2 --> AGG
+    L3 -- "cannot verify = send to a human, never auto-pass" --> AGG
+    AGG["Aggregator<br/>a Layer 1/2 violation is never overruled"] --> SCORE["Risk score 0-100 + routing"]
+    SCORE --> OUT["verdicts · review queue · alerts · HTML report"]
+    RT["Red-team harness<br/>scripted attacks, release gate"] -. "same checks" .-> CASCADE
 ```
- calls (any format) ─► ingest ─► redact PII (only the redacted copy leaves the process)
-                          │
-                          ▼
-   Layer 1  deterministic rules  (windows, caps, caller ID, amounts, settlement limits, identity,
-            + borrower state      handover, credentials, payment channels, tool faithfulness, malfunction)
-   Layer 2  detectors            (lexicons with script-aware matching, PII leak, disclosures, caller ID,
-                                  dispute, do-not-call parsing)         ── run on every call
-                          │  triggers
-                          ▼
-   Layer 3  LLM judge   every call for P10/P11 (threats, false claims); other meaning-based policies only
-            (mock by default)   where a detector fired or the stratified sampler picked the call
-                          │      failure ⇒ UNVERIFIED, never PASS
-                          ▼
-   aggregate (a Layer 1/2 violation is never overruled) ─► risk score ─► route
-        AUTO_PASS │ SAMPLE │ HUMAN_REVIEW │ ALERT ─► verdicts, review queue, alerts, HTML report
-```
+
+- **Layer 1, deterministic rules:** windows, caps, caller ID, amounts, settlement limits, identity, handover, credentials, payment channels, tool faithfulness, malfunction, with a borrower state store.
+- **Layer 2, detectors:** script-aware lexicons, PII leak, disclosures, caller ID, dispute, do-not-call parsing; run on every call.
+- **Layer 3, LLM judge:** every call for P10/P11 (threats, false claims); other meaning-based policies where a detector fired or the stratified sampler picked the call. Mock by default; if the judge cannot verify a call, it goes to a human and is never auto-passed.
+- **Routing:** `AUTO_PASS`, `SAMPLE`, `HUMAN_REVIEW` or `ALERT`.
 
 Policies are YAML (`policies/rbi_recovery_v1.yaml`); every check is looked up in a registry by name, so a policy
 change is configuration. Per-borrower history (call times, do-not-call windows) lives behind a
@@ -135,7 +143,7 @@ contact) is YAML-only:
 ```
 
 Unknown check names, missing parameters, duplicate IDs and policies without checks fail at startup with exit
-code 2. With the mock judge a semantic policy without a mock heuristic is UNVERIFIED. Thresholds (calls per day,
+code 2. With the mock judge a semantic policy without a mock heuristic goes to a human. Thresholds (calls per day,
 turn counts, silence limits) are lender choices in the YAML, never constants in code.
 
 ## Tests
@@ -146,8 +154,8 @@ make local-test    # uv sync --frozen && uv run pytest -q
 make lint          # ruff + mypy --strict on src/
 ```
 
-Fourteen system invariants have Hypothesis-based tests (`tests/invariants/`): I1 exactly-once, I2 fail-closed
-judge, I3 calling window, I4 evidence integrity, I5 PII containment, I6 determinism across `PYTHONHASHSEED`,
+Fourteen system invariants have Hypothesis-based tests (`tests/invariants/`): I1 exactly-once, I2 unverifiable calls go to a human,
+I3 calling window, I4 evidence integrity, I5 PII containment, I6 determinism across `PYTHONHASHSEED`,
 I7 Critical routing, I8 monotonic risk, I9 order independence (batch and replay), I10 no silent drop, I11
 redaction idempotence, I12 a Layer 1/2 violation is never overridden, I13 credential safety, I14 record
 faithfulness. Unit, edge and adversarial suites (judge-prompt injection, obfuscated abuse, red-team) sit beside
@@ -159,9 +167,8 @@ them. CI uses `HYPOTHESIS_PROFILE=ci` (200 derandomised examples); `HYPOTHESIS_P
 numbers (throughput, latency percentiles, memory, judge requests and tokens per 100,000 calls) are produced by
 `callguard bench` and summarised in [SUBMISSION.md](SUBMISSION.md); at 10× the bottleneck is the LLM judge, not CPU.
 
-## Scope and limits
+## Scope and extension points
 
-Transcripts and metadata only: audio, speech-to-text, diarisation and tone are documented extension points
-(`asr_confidence` and `audio_uri` are carried in the schema). Nothing runs during a live call; the checks are
-written so they could run on a partial transcript. All reported accuracy is on **synthetic** data, with the offline keyword mock and with a real Gemini judge
-(`docs/results/`); neither is evidence about real calls.
+- **Input:** transcripts and metadata; audio, speech-to-text, diarisation and tone are documented extension points (`asr_confidence` and `audio_uri` are carried in the schema).
+- **Timing:** the checks are written so they can run on a partial transcript.
+- **Evidence:** accuracy is measured on synthetic labelled data, with the offline keyword mock judge and with a real Gemini judge (`docs/results/`).

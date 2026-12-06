@@ -8,3 +8,8 @@ __pycache__/
 .coverage
 *.egg-info/
 .env
+
+# build-time documents kept locally, not tracked
+docs/SPEC.md
+docs/DECISIONS.md
+CLAUDE.md
