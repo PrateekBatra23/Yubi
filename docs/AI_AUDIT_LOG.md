@@ -85,3 +85,13 @@ Entries record real flawed AI output found while building, how it was found, and
 - **Produced:** the idempotency key used only the policy pack's version, so after editing the P16 rubric a re-audit skipped all 400 calls (0 judge requests) and kept the old verdicts.
 - **Found by:** the re-run after the P16 rubric fix reported `skipped_duplicates: 400`.
 - **Fix:** a content digest of the pack is part of the key; response-cache keys include rubrics and examples; regression tests for both.
+
+## 2026-12-06: judge cost estimated 40% low (Claude Code)
+- **Produced:** a cost of about $51 per 100,000 calls, from characters / 4 token estimates of the mock judge's prompts.
+- **Found by:** reading the provider's own `usage` counts on 400 real calls: 383,616 input and 85,040 output tokens, about $82.
+- **Fix:** the backend now counts provider-reported tokens, `scripts/measure_judge_cost.py` reproduces the figure, and the docs quote the measured number.
+
+## 2026-12-06: word lists too narrow for new wording (Claude Code)
+- **Produced:** the credential request-verb list (no "provide", "enter", "dijiye") and the human-request list (no "asli vyakti"), tuned in effect to our own phrase banks.
+- **Found by:** an out-of-sample phrase bank (bank C, an LLM paraphrase of bank B): P17 recall 0.34, P13 recall 0.00.
+- **Fix:** general vocabulary added in YAML, safe frames for "never share ... with me" warnings; results in `docs/results/out_of_sample_bank_c.md`, noting that the post-fix numbers are tuned on that set.
