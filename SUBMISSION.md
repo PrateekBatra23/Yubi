@@ -1,7 +1,7 @@
 # Problem 4 – AI Voice Agent Safety & Invariant Verification
 
 **Name:** Prateek Batra · **Registration no.:** 23BC2087 · **Institution:** VIT Vellore
-**Repo:** https://github.com/PrateekBatra23/Yubi · **Frozen commit SHA:** 9e0415e (later commits are docs only)
+**Repo:** https://github.com/PrateekBatra23/Yubi · **Frozen commit SHA:** 326ec08 (later commits are docs only)
 
 ## 1. Problem definition
 - **Who:** autonomous voice agents (reference use case: outbound loan-collection agents) placing about 100,000 calls a day.
