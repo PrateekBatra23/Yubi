@@ -1,0 +1,15 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "calls": 400,
+  "http_requests": 400,
+  "prompt_tokens": 383616,
+  "completion_tokens": 85040,
+  "judge_errors": 1,
+  "per_100k_calls": {
+    "requests": 100000,
+    "prompt_tokens": 95904000,
+    "completion_tokens": 21260000
+  },
+  "cost_usd_this_run": 0.3277,
+  "cost_usd_per_100k_calls": 81.92
+}

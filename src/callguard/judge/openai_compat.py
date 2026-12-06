@@ -55,6 +55,7 @@ class OpenAICompatBackend:
         self._interval = 60.0 / max_rpm if max_rpm > 0 else 0.0  # minimum spacing between request starts
         self._next_slot = 0.0
         self._pace_lock = asyncio.Lock()
+        self.http_requests = self.prompt_tokens = self.completion_tokens = 0  # as reported by the provider
 
     async def judge(self, req: JudgeBatchRequest) -> JudgeBatchResponse:
         """Send the batch; retry once without ``response_format`` if the provider rejects it, and
@@ -123,6 +124,10 @@ class OpenAICompatBackend:
                         raise httpx.HTTPStatusError("transient", request=resp.request, response=resp)
                     resp.raise_for_status()
                     data = resp.json()
+                    self.http_requests += 1
+                    usage = data.get("usage") or {}
+                    self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
+                    self.completion_tokens += int(usage.get("completion_tokens") or 0)
                     return str(data["choices"][0]["message"]["content"])
                 except JudgeError:
                     raise

@@ -200,3 +200,18 @@ def test_anthropic_failures_are_judge_errors(content: Any) -> None:
     b = AnthropicBackend("claude-x", messages_client=StubMessages(content))  # type: ignore[arg-type]
     out = asyncio.run(judge_and_validate(b, REQ, {p.id: p for p in PACK.policies}))
     assert out[0].outcome == Outcome.UNVERIFIED
+
+
+def test_provider_reported_token_usage_is_counted() -> None:
+    """prompt/completion tokens from the response's usage block are summed per request (for cost measurement)."""
+    def handler(r: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(GOOD)}}],
+                                         "usage": {"prompt_tokens": 700, "completion_tokens": 50}})
+
+    b = backend(handler)
+    asyncio.run(b.judge(REQ))
+    asyncio.run(b.judge(REQ))
+    assert (b.http_requests, b.prompt_tokens, b.completion_tokens) == (2, 1400, 100)
+    quiet = backend(lambda r: chat(json.dumps(GOOD)))  # a provider without a usage block counts zero tokens
+    asyncio.run(quiet.judge(REQ))
+    assert (quiet.http_requests, quiet.prompt_tokens) == (1, 0)
