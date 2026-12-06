@@ -13,8 +13,6 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from sklearn.metrics import cohen_kappa_score
-
 from callguard.models import CallVerdict, Outcome, PolicyPack, Severity
 
 MISMATCH_LIMIT = 0.01
@@ -45,11 +43,19 @@ def _ratio(num: float, den: float) -> float | None:
     return num / den if den else None
 
 
+def cohen_kappa(y_true: list[int], y_pred: list[int]) -> float:
+    """Cohen's kappa: (observed - chance agreement) / (1 - chance agreement)."""
+    n = len(y_true)
+    observed = sum(a == b for a, b in zip(y_true, y_pred, strict=True)) / n
+    chance = sum(y_true.count(c) * y_pred.count(c) for c in set(y_true) | set(y_pred)) / (n * n)
+    return 1.0 if chance == 1.0 else (observed - chance) / (1.0 - chance)
+
+
 def _kappa(y_true: list[int], y_pred: list[int]) -> float | str:
     """Cohen's kappa, or a note when either column has a single class."""
     if len(set(y_true)) < 2 or len(set(y_pred)) < 2:
         return SINGLE_CLASS
-    return float(cohen_kappa_score(y_true, y_pred))
+    return cohen_kappa(y_true, y_pred)
 
 
 def evaluate(verdicts: list[CallVerdict], labels: dict[str, dict[str, str]], pack: PolicyPack | None = None,

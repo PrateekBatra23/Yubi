@@ -18,7 +18,6 @@ dependencies = [
     "pyyaml>=6.0.4",
     "regex>=2026.12.2",
     "rich>=15.0.0",
-    "scikit-learn>=1.9.1",
     "typer>=0.29.3",
 ]
 
@@ -59,10 +58,6 @@ files = ["src"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-
-[[tool.mypy.overrides]]
-module = ["sklearn", "sklearn.*"]
-ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["callguard"]

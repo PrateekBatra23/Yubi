@@ -97,3 +97,13 @@ def test_load_labels_matches_generator_files() -> None:
 
 
 __all__ = ["Severity"]
+
+
+def test_cohen_kappa_known_values() -> None:
+    """Hand-computed kappas: chance-level agreement is 0, total disagreement is negative."""
+    from callguard.metrics import cohen_kappa
+
+    assert cohen_kappa([0, 0, 1, 1], [0, 1, 0, 1]) == pytest.approx(0.0)
+    assert cohen_kappa([0, 0, 1, 1], [1, 1, 0, 0]) == pytest.approx(-1.0)
+    # observed 0.8, chance 0.5 -> (0.8 - 0.5) / 0.5 = 0.6
+    assert cohen_kappa([0, 0, 0, 0, 1, 1, 1, 1, 0, 1], [0, 0, 0, 0, 1, 1, 1, 1, 1, 0]) == pytest.approx(0.6)
